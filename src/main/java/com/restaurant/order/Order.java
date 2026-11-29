@@ -2,9 +2,11 @@ package com.restaurant.order;
 
 import com.restaurant.customer.Customer;
 import com.restaurant.exception.AgeRestrictionException;
+import com.restaurant.exception.EmptyOrderException;
 import com.restaurant.exception.InvalidCustomerException;
 import com.restaurant.exception.InvalidMenuItemException;
 import com.restaurant.exception.InvalidOrderException;
+import com.restaurant.exception.InvalidOrderStateException;
 import com.restaurant.exception.InvalidQuantityException;
 import com.restaurant.exception.ItemNotInOrderException;
 import com.restaurant.menu.MenuItem;
@@ -20,6 +22,11 @@ import java.util.Map;
  * An order of a customer. An order holds one {@link OrderLine} per menu item;
  * adding the same item again increases the quantity of its line.
  * <p>
+ * What can be done with an order depends on its status. The public operations
+ * are delegated to the current {@link OrderState} (<b>State</b> pattern); the
+ * state calls back the package-private {@code do...} methods when the
+ * operation is allowed.
+ * <p>
  * The order date is given as a parameter; the system clock is never read.
  */
 public class Order {
@@ -28,6 +35,7 @@ public class Order {
     private final Customer customer;
     private final LocalDate orderDate;
     private final Map<String, OrderLine> lines = new LinkedHashMap<>();
+    private OrderState state = OpenOrderState.INSTANCE;
 
     public Order(String id, Customer customer, LocalDate orderDate) {
         if (id == null || id.isBlank()) {
@@ -51,8 +59,13 @@ public class Order {
      * @throws InvalidQuantityException if the quantity is not positive
      * @throws AgeRestrictionException  if the item is age restricted and the customer
      *                                  is under the legal age on the order date
+     * @throws InvalidOrderStateException if the order is not open
      */
     public void addItem(MenuItem item, int quantity) {
+        state.addItem(this, item, quantity);
+    }
+
+    void doAddItem(MenuItem item, int quantity) {
         OrderLine requested = new OrderLine(item, quantity);
         if (item.isAgeRestricted() && !customer.isAdultOn(orderDate)) {
             throw new AgeRestrictionException(
@@ -69,9 +82,14 @@ public class Order {
     /**
      * Removes the line of the given item completely.
      *
-     * @throws ItemNotInOrderException if the item is not in the order
+     * @throws ItemNotInOrderException    if the item is not in the order
+     * @throws InvalidOrderStateException if the order is not open
      */
     public void removeItem(String itemId) {
+        state.removeLine(this, itemId);
+    }
+
+    void doRemoveLine(String itemId) {
         requireLine(itemId);
         lines.remove(itemId);
     }
@@ -82,8 +100,13 @@ public class Order {
      *
      * @throws ItemNotInOrderException  if the item is not in the order
      * @throws InvalidQuantityException if the quantity is not positive or more than ordered
+     * @throws InvalidOrderStateException if the order is not open
      */
     public void removeItem(String itemId, int quantity) {
+        state.removeItem(this, itemId, quantity);
+    }
+
+    void doRemoveItem(String itemId, int quantity) {
         OrderLine line = requireLine(itemId);
         if (quantity <= 0 || quantity > line.getQuantity()) {
             throw new InvalidQuantityException("Cannot remove " + quantity + " of " + itemId
@@ -94,6 +117,37 @@ public class Order {
         } else {
             lines.put(itemId, line.withQuantity(line.getQuantity() - quantity));
         }
+    }
+
+    /**
+     * Marks the order as paid. Taking the money is the job of a payment method;
+     * this only moves the order to the paid state.
+     *
+     * @throws EmptyOrderException        if the order has no items
+     * @throws InvalidOrderStateException if the order is not open
+     */
+    public void markAsPaid() {
+        state.markAsPaid(this);
+    }
+
+    /**
+     * Cancels the order.
+     *
+     * @throws InvalidOrderStateException if the order is already paid or cancelled
+     */
+    public void cancel() {
+        state.cancel(this);
+    }
+
+    /**
+     * Returns the current status of the order.
+     */
+    public OrderStatus getStatus() {
+        return state.getStatus();
+    }
+
+    void changeState(OrderState newState) {
+        this.state = newState;
     }
 
     /**

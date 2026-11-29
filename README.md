@@ -32,6 +32,15 @@ mvn test
 - Alcoholic drinks can only be ordered by customers who are 18 or older on the order date.
 - Removing more than the ordered quantity, or an item that is not in the order, fails.
 
+**Order life cycle:**
+
+```
+OPEN --markAsPaid()--> PAID        (not allowed when the order is empty)
+OPEN --cancel()------> CANCELLED
+```
+
+PAID and CANCELLED are final: adding, removing, paying or cancelling again throws `InvalidOrderStateException`.
+
 **Payment rules:**
 - *Cash*: the given amount must cover the total; change is returned.
 - *Credit card*: the card must not be expired on the payment date and the total must be within the card limit.
@@ -44,7 +53,7 @@ Dates are always passed as parameters – the system clock is never read.
 |---|---|---|
 | Template Method | `MenuItem.getPrice()` | Fixed price formula; each item type supplies only its own extra charge |
 | Strategy | `PaymentMethod` | Each payment method has its own validation rules |
-| State | `OrderState` (`Open`, `Paid`, `Cancelled`) | Allowed operations depend on the order status |
+| State | `OrderState` → `OpenOrderState`, `PaidOrderState`, `CancelledOrderState` | `Order` delegates to its current state, so allowed operations depend on the status without `if/switch` checks |
 | Factory | `MenuItemFactory` | Creates the right `MenuItem` subtype from a category and assigns ids, so clients depend only on `MenuItem` |
 | Observer | `OrderEventListener` | Notify interested parties when an order is paid / cancelled |
 | Repository | `OrderRepository` | Hides storage behind an interface (DIP, testability) |
