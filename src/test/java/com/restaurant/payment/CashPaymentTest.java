@@ -1,6 +1,10 @@
 package com.restaurant.payment;
 
 import com.restaurant.customer.Customer;
+import com.restaurant.exception.EmptyOrderException;
+import com.restaurant.exception.InsufficientPaymentException;
+import com.restaurant.exception.InvalidPaymentException;
+import com.restaurant.exception.PaymentException;
 import com.restaurant.menu.Food;
 import com.restaurant.order.Order;
 import com.restaurant.order.OrderStatus;
@@ -11,6 +15,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CashPaymentTest {
 
@@ -65,5 +71,54 @@ class CashPaymentTest {
     void payingDoesNotChangeOrderStatus() {
         new CashPayment(new BigDecimal("400.00")).pay(order, DATE);
         assertEquals(OrderStatus.OPEN, order.getStatus());
+    }
+
+    @Test
+    void notEnoughCashThrowsInsufficientPaymentException() {
+        CashPayment cash = new CashPayment(new BigDecimal("359.99"));
+        assertThrows(InsufficientPaymentException.class, () -> cash.pay(order, DATE));
+    }
+
+    @Test
+    void insufficientPaymentIsAPaymentException() {
+        CashPayment cash = new CashPayment(new BigDecimal("100.00"));
+        assertThrows(PaymentException.class, () -> cash.pay(order, DATE));
+    }
+
+    @Test
+    void insufficientPaymentMessageShowsTenderedAndTotal() {
+        CashPayment cash = new CashPayment(new BigDecimal("100.00"));
+        InsufficientPaymentException ex = assertThrows(InsufficientPaymentException.class, () -> cash.pay(order, DATE));
+        assertTrue(ex.getMessage().contains("100.00"));
+        assertTrue(ex.getMessage().contains("360.00"));
+    }
+
+    @Test
+    void zeroTenderedAmountThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new CashPayment(BigDecimal.ZERO));
+    }
+
+    @Test
+    void nullTenderedAmountThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new CashPayment(null));
+    }
+
+    @Test
+    void payingNullOrderThrowsInvalidPaymentException() {
+        CashPayment cash = new CashPayment(new BigDecimal("400.00"));
+        assertThrows(InvalidPaymentException.class, () -> cash.pay(null, DATE));
+    }
+
+    @Test
+    void payingWithoutDateThrowsInvalidPaymentException() {
+        CashPayment cash = new CashPayment(new BigDecimal("400.00"));
+        assertThrows(InvalidPaymentException.class, () -> cash.pay(order, null));
+    }
+
+    @Test
+    void payingEmptyOrderThrowsEmptyOrderException() {
+        Order empty = new Order("O-2", order.getCustomer(), DATE);
+        CashPayment cash = new CashPayment(new BigDecimal("400.00"));
+        assertThrows(EmptyOrderException.class, () -> cash.pay(empty, DATE));
     }
 }
