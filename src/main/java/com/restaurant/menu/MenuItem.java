@@ -1,9 +1,9 @@
 package com.restaurant.menu;
 
+import com.restaurant.common.Money;
 import com.restaurant.exception.InvalidMenuItemException;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Objects;
 
 /**
@@ -33,7 +33,7 @@ public abstract class MenuItem {
      * the base price plus the extra charge of the item type, rounded to 2 decimals.
      */
     public final BigDecimal getPrice() {
-        return basePrice.add(extraCharge()).setScale(2, RoundingMode.HALF_UP);
+        return Money.round(basePrice.add(extraCharge()));
     }
 
     /**
@@ -75,7 +75,7 @@ public abstract class MenuItem {
     }
 
     private static BigDecimal requirePositive(BigDecimal price) {
-        if (price == null || price.signum() <= 0) {
+        if (!Money.isPositive(price)) {
             throw new InvalidMenuItemException("Menu item price must be greater than zero, but was " + price);
         }
         return price;

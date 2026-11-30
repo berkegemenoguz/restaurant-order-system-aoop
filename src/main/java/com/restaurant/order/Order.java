@@ -1,5 +1,6 @@
 package com.restaurant.order;
 
+import com.restaurant.common.Money;
 import com.restaurant.customer.Customer;
 import com.restaurant.exception.AgeRestrictionException;
 import com.restaurant.exception.EmptyOrderException;
@@ -12,7 +13,6 @@ import com.restaurant.exception.ItemNotInOrderException;
 import com.restaurant.menu.MenuItem;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -154,10 +154,10 @@ public class Order {
      * Returns the total price of the order, rounded to 2 decimals.
      */
     public BigDecimal getTotal() {
-        return lines.values().stream()
+        BigDecimal sum = lines.values().stream()
                 .map(OrderLine::getLineTotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .setScale(2, RoundingMode.HALF_UP);
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return Money.round(sum);
     }
 
     /**
