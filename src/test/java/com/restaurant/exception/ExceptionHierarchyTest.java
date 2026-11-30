@@ -41,5 +41,6 @@ class ExceptionHierarchyTest {
         assertInstanceOf(PaymentException.class, new InsufficientPaymentException("m"));
         assertInstanceOf(PaymentException.class, new CardExpiredException("m"));
         assertInstanceOf(PaymentException.class, new CardLimitExceededException("m"));
+        assertInstanceOf(PaymentException.class, new InvalidPaymentException("m"));
     }
 }

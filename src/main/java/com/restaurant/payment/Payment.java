@@ -1,7 +1,7 @@
 package com.restaurant.payment;
 
 import com.restaurant.common.Money;
-import com.restaurant.exception.PaymentException;
+import com.restaurant.exception.InvalidPaymentException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -19,16 +19,16 @@ public final class Payment {
 
     public Payment(String orderId, PaymentType type, BigDecimal amount, LocalDate date) {
         if (orderId == null || orderId.isBlank()) {
-            throw new PaymentException("Payment order id must not be blank");
+            throw new InvalidPaymentException("Payment order id must not be blank");
         }
         if (type == null) {
-            throw new PaymentException("Payment type must not be null");
+            throw new InvalidPaymentException("Payment type must not be null");
         }
         if (!Money.isPositive(amount)) {
-            throw new PaymentException("Payment amount must be greater than zero, but was " + amount);
+            throw new InvalidPaymentException("Payment amount must be greater than zero, but was " + amount);
         }
         if (date == null) {
-            throw new PaymentException("Payment date must not be null");
+            throw new InvalidPaymentException("Payment date must not be null");
         }
         this.orderId = orderId;
         this.type = type;

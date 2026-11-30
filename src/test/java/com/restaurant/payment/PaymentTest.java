@@ -1,6 +1,6 @@
 package com.restaurant.payment;
 
-import com.restaurant.exception.PaymentException;
+import com.restaurant.exception.InvalidPaymentException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -30,22 +30,22 @@ class PaymentTest {
     }
 
     @Test
-    void blankOrderIdThrowsPaymentException() {
-        assertThrows(PaymentException.class, () -> new Payment(" ", PaymentType.CASH, AMOUNT, DATE));
+    void blankOrderIdThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new Payment(" ", PaymentType.CASH, AMOUNT, DATE));
     }
 
     @Test
-    void nullTypeThrowsPaymentException() {
-        assertThrows(PaymentException.class, () -> new Payment("O-1", null, AMOUNT, DATE));
+    void nullTypeThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new Payment("O-1", null, AMOUNT, DATE));
     }
 
     @Test
-    void zeroAmountThrowsPaymentException() {
-        assertThrows(PaymentException.class, () -> new Payment("O-1", PaymentType.CASH, BigDecimal.ZERO, DATE));
+    void zeroAmountThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new Payment("O-1", PaymentType.CASH, BigDecimal.ZERO, DATE));
     }
 
     @Test
-    void nullDateThrowsPaymentException() {
-        assertThrows(PaymentException.class, () -> new Payment("O-1", PaymentType.CASH, AMOUNT, null));
+    void nullDateThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new Payment("O-1", PaymentType.CASH, AMOUNT, null));
     }
 }
