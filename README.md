@@ -18,7 +18,9 @@ mvn test
 | `Menu` | The restaurant menu (get the menu, find / add / remove an item) |
 | `Customer` | The customer who places an order; age is calculated on a given date |
 | `Order` / `OrderLine` | An order and its lines (item + quantity) |
-| `Payment`, `PaymentMethod` → `CashPayment`, `CreditCardPayment` | Payments with different rules |
+| `PaymentMethod` → `AbstractPaymentMethod` → `CashPayment`, ... | Ways to pay an order, each with its own rules |
+| `Payment` | Immutable receipt of a payment (order, type, amount, date, change) |
+| `Money` | Single place for the 2-decimal, half-up rounding rule |
 
 **Operations:** get the menu, create an order, add / remove an item, get the order total, pay an order, cancel an order.
 
@@ -42,8 +44,12 @@ OPEN --cancel()------> CANCELLED
 PAID and CANCELLED are final: adding, removing, paying or cancelling again throws `InvalidOrderStateException`.
 
 **Payment rules:**
-- *Cash*: the given amount must cover the total; change is returned.
-- *Credit card*: the card must not be expired on the payment date and the total must be within the card limit.
+- *All methods*: the order must be given and not empty, and the payment date is a parameter.
+- *Cash*: the tendered amount must cover the total, otherwise `InsufficientPaymentException`; the difference is returned as change.
+- *Credit card* (next): the card must not be expired on the payment date and the total must be within the card limit.
+- *Meal voucher* (next): the voucher must be valid and have enough balance, and it cannot pay for alcoholic drinks.
+
+A payment method only takes the money and returns a `Payment` receipt; it does not change the order status.
 
 Dates are always passed as parameters – the system clock is never read.
 
@@ -51,8 +57,8 @@ Dates are always passed as parameters – the system clock is never read.
 
 | Pattern | Where | Why |
 |---|---|---|
-| Template Method | `MenuItem.getPrice()` | Fixed price formula; each item type supplies only its own extra charge |
-| Strategy | `PaymentMethod` | Each payment method has its own validation rules |
+| Template Method | `MenuItem.getPrice()`, `AbstractPaymentMethod.pay()` | Fixed algorithm in the base class; each subclass supplies only its own step (extra charge, charge rule) |
+| Strategy | `PaymentMethod` | Each payment method has its own rules; callers depend only on the interface |
 | State | `OrderState` → `OpenOrderState`, `PaidOrderState`, `CancelledOrderState` | `Order` delegates to its current state, so allowed operations depend on the status without `if/switch` checks |
 | Factory | `MenuItemFactory` | Creates the right `MenuItem` subtype from a category and assigns ids, so clients depend only on `MenuItem` |
 | Observer | `OrderEventListener` | Notify interested parties when an order is paid / cancelled |
@@ -76,6 +82,7 @@ RestaurantException
 ├── InvalidOrderStateException
 ├── EmptyOrderException
 └── PaymentException
+    ├── InvalidPaymentException
     ├── InsufficientPaymentException
     ├── CardExpiredException
     └── CardLimitExceededException
