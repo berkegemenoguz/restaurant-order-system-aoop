@@ -1,0 +1,47 @@
+package com.restaurant.payment;
+
+import com.restaurant.common.Money;
+import com.restaurant.exception.InsufficientPaymentException;
+import com.restaurant.exception.InvalidPaymentException;
+import com.restaurant.order.Order;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+/**
+ * Payment in cash. The customer hands over an amount of money (the tendered
+ * amount), which must cover the order total.
+ */
+public class CashPayment extends AbstractPaymentMethod {
+
+    private final BigDecimal tenderedAmount;
+
+    /**
+     * @param tenderedAmount the money handed over by the customer
+     * @throws InvalidPaymentException if the amount is not positive
+     */
+    public CashPayment(BigDecimal tenderedAmount) {
+        if (!Money.isPositive(tenderedAmount)) {
+            throw new InvalidPaymentException("Tendered cash must be greater than zero, but was " + tenderedAmount);
+        }
+        this.tenderedAmount = Money.round(tenderedAmount);
+    }
+
+    @Override
+    protected Payment charge(Order order, BigDecimal amount, LocalDate date) {
+        if (tenderedAmount.compareTo(amount) < 0) {
+            throw new InsufficientPaymentException("Tendered cash " + tenderedAmount
+                    + " does not cover the total " + amount + " of order " + order.getId());
+        }
+        return new Payment(order.getId(), getType(), amount, date);
+    }
+
+    @Override
+    public PaymentType getType() {
+        return PaymentType.CASH;
+    }
+
+    public BigDecimal getTenderedAmount() {
+        return tenderedAmount;
+    }
+}
