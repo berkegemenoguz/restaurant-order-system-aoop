@@ -1,8 +1,8 @@
 package com.restaurant.payment;
 
 /**
- * The ways an order can be paid. Each type has its own rules, implemented by its own
- * payment strategy:
+ * The ways an order can be paid. Each type has its own rules, implemented by a
+ * {@link PaymentMethod} strategy:
  * <ul>
  *     <li>{@link #CASH}: the tendered amount must cover the total; change is returned.</li>
  *     <li>{@link #CREDIT_CARD}: the card must be valid on the payment date and have enough limit.</li>
