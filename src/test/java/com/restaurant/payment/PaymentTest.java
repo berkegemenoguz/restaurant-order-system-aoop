@@ -48,4 +48,22 @@ class PaymentTest {
     void nullDateThrowsInvalidPaymentException() {
         assertThrows(InvalidPaymentException.class, () -> new Payment("O-1", PaymentType.CASH, AMOUNT, null));
     }
+
+    @Test
+    void paymentWithoutChangeHasZeroChange() {
+        Payment payment = new Payment("O-1", PaymentType.CASH, AMOUNT, DATE);
+        assertEquals(new BigDecimal("0.00"), payment.getChange());
+    }
+
+    @Test
+    void paymentKeepsGivenChange() {
+        Payment payment = new Payment("O-1", PaymentType.CASH, AMOUNT, DATE, new BigDecimal("50"));
+        assertEquals(new BigDecimal("50.00"), payment.getChange());
+    }
+
+    @Test
+    void negativeChangeThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class,
+                () -> new Payment("O-1", PaymentType.CASH, AMOUNT, DATE, new BigDecimal("-1")));
+    }
 }

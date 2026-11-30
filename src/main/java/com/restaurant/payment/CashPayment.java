@@ -10,7 +10,7 @@ import java.time.LocalDate;
 
 /**
  * Payment in cash. The customer hands over an amount of money (the tendered
- * amount), which must cover the order total.
+ * amount), which must cover the order total; the difference is given back as change.
  */
 public class CashPayment extends AbstractPaymentMethod {
 
@@ -33,7 +33,8 @@ public class CashPayment extends AbstractPaymentMethod {
             throw new InsufficientPaymentException("Tendered cash " + tenderedAmount
                     + " does not cover the total " + amount + " of order " + order.getId());
         }
-        return new Payment(order.getId(), getType(), amount, date);
+        BigDecimal change = tenderedAmount.subtract(amount);
+        return new Payment(order.getId(), getType(), amount, date, change);
     }
 
     @Override
