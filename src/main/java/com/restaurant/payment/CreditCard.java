@@ -1,6 +1,7 @@
 package com.restaurant.payment;
 
 import com.restaurant.common.Money;
+import com.restaurant.exception.CardLimitExceededException;
 import com.restaurant.exception.InvalidPaymentException;
 
 import java.math.BigDecimal;
@@ -63,6 +64,23 @@ public class CreditCard {
             throw new InvalidPaymentException("Date must not be null");
         }
         return date.isAfter(expiry.atEndOfMonth());
+    }
+
+    /**
+     * Charges the given amount to the card and reduces its available limit.
+     *
+     * @throws InvalidPaymentException     if the amount is not positive
+     * @throws CardLimitExceededException if the available limit does not cover the amount
+     */
+    public void charge(BigDecimal amount) {
+        if (!Money.isPositive(amount)) {
+            throw new InvalidPaymentException("Charged amount must be greater than zero, but was " + amount);
+        }
+        if (!hasAvailableLimitFor(amount)) {
+            throw new CardLimitExceededException("Card " + getMaskedNumber() + " has an available limit of "
+                    + availableLimit + ", which does not cover " + amount);
+        }
+        availableLimit = Money.round(availableLimit.subtract(amount));
     }
 
     /**

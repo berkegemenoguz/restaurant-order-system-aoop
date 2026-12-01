@@ -1,5 +1,6 @@
 package com.restaurant.payment;
 
+import com.restaurant.exception.CardLimitExceededException;
 import com.restaurant.exception.InvalidPaymentException;
 import org.junit.jupiter.api.Test;
 
@@ -111,5 +112,39 @@ class CreditCardTest {
     void limitIsNotEnoughForAmountAboveLimit() {
         CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
         assertFalse(card.hasAvailableLimitFor(new BigDecimal("5000.01")));
+    }
+
+    @Test
+    void chargeReducesAvailableLimit() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        card.charge(new BigDecimal("1200.50"));
+        assertEquals(new BigDecimal("3799.50"), card.getAvailableLimit());
+    }
+
+    @Test
+    void chargeDoesNotChangeCreditLimit() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        card.charge(new BigDecimal("1000"));
+        assertEquals(new BigDecimal("5000.00"), card.getCreditLimit());
+    }
+
+    @Test
+    void chargeAboveAvailableLimitThrowsCardLimitExceededException() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        card.charge(new BigDecimal("4000"));
+        assertThrows(CardLimitExceededException.class, () -> card.charge(new BigDecimal("1000.01")));
+    }
+
+    @Test
+    void failedChargeKeepsAvailableLimit() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        assertThrows(CardLimitExceededException.class, () -> card.charge(new BigDecimal("6000")));
+        assertEquals(new BigDecimal("5000.00"), card.getAvailableLimit());
+    }
+
+    @Test
+    void chargingZeroThrowsInvalidPaymentException() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        assertThrows(InvalidPaymentException.class, () -> card.charge(BigDecimal.ZERO));
     }
 }
