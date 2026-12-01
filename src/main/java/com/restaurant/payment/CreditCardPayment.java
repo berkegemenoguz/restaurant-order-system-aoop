@@ -33,7 +33,8 @@ public class CreditCardPayment extends AbstractPaymentMethod {
                     + card.getExpiry() + " and cannot be used on " + date);
         }
         card.charge(amount);
-        return new Payment(order.getId(), getType(), amount, date);
+        return new Payment(order.getId(), getType(), amount, date)
+                .withReference(card.getMaskedNumber());
     }
 
     @Override

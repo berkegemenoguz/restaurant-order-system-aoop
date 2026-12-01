@@ -7,7 +7,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PaymentTest {
 
@@ -65,5 +67,33 @@ class PaymentTest {
     void negativeChangeThrowsInvalidPaymentException() {
         assertThrows(InvalidPaymentException.class,
                 () -> new Payment("O-1", PaymentType.CASH, AMOUNT, DATE, new BigDecimal("-1")));
+    }
+
+    @Test
+    void newPaymentHasNoReference() {
+        Payment payment = new Payment("O-1", PaymentType.CASH, AMOUNT, DATE);
+        assertTrue(payment.getReference().isEmpty());
+    }
+
+    @Test
+    void withReferenceReturnsCopyWithReference() {
+        Payment payment = new Payment("O-1", PaymentType.CREDIT_CARD, AMOUNT, DATE);
+        Payment withRef = payment.withReference("**** **** **** 1111");
+        assertEquals("**** **** **** 1111", withRef.getReference().orElseThrow());
+        assertNotSame(payment, withRef);
+    }
+
+    @Test
+    void withReferenceKeepsOtherData() {
+        Payment withRef = new Payment("O-1", PaymentType.CREDIT_CARD, AMOUNT, DATE).withReference("REF");
+        assertEquals("O-1", withRef.getOrderId());
+        assertEquals(AMOUNT, withRef.getAmount());
+        assertEquals(DATE, withRef.getDate());
+    }
+
+    @Test
+    void blankReferenceThrowsInvalidPaymentException() {
+        Payment payment = new Payment("O-1", PaymentType.CASH, AMOUNT, DATE);
+        assertThrows(InvalidPaymentException.class, () -> payment.withReference(" "));
     }
 }
