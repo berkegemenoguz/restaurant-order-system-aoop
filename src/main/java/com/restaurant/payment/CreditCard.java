@@ -1,0 +1,56 @@
+package com.restaurant.payment;
+
+import com.restaurant.common.Money;
+import com.restaurant.exception.InvalidPaymentException;
+
+import java.math.BigDecimal;
+import java.time.YearMonth;
+
+/**
+ * A credit card used to pay an order: holder name, 16-digit card number,
+ * expiry month and credit limit.
+ */
+public class CreditCard {
+
+    private static final String CARD_NUMBER_PATTERN = "\\d{16}";
+
+    private final String holderName;
+    private final String number;
+    private final YearMonth expiry;
+    private final BigDecimal creditLimit;
+
+    /**
+     * @throws InvalidPaymentException if a value is missing, the number does not
+     *                                 have 16 digits or the limit is not positive
+     */
+    public CreditCard(String holderName, String number, YearMonth expiry, BigDecimal creditLimit) {
+        if (holderName == null || holderName.isBlank()) {
+            throw new InvalidPaymentException("Card holder name must not be blank");
+        }
+        if (number == null || !number.matches(CARD_NUMBER_PATTERN)) {
+            throw new InvalidPaymentException("Card number must have exactly 16 digits");
+        }
+        if (expiry == null) {
+            throw new InvalidPaymentException("Card expiry must not be null");
+        }
+        if (!Money.isPositive(creditLimit)) {
+            throw new InvalidPaymentException("Credit limit must be greater than zero, but was " + creditLimit);
+        }
+        this.holderName = holderName;
+        this.number = number;
+        this.expiry = expiry;
+        this.creditLimit = Money.round(creditLimit);
+    }
+
+    public String getHolderName() {
+        return holderName;
+    }
+
+    public YearMonth getExpiry() {
+        return expiry;
+    }
+
+    public BigDecimal getCreditLimit() {
+        return creditLimit;
+    }
+}
