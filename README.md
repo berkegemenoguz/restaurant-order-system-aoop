@@ -18,8 +18,9 @@ mvn test
 | `Menu` | The restaurant menu (get the menu, find / add / remove an item) |
 | `Customer` | The customer who places an order; age is calculated on a given date |
 | `Order` / `OrderLine` | An order and its lines (item + quantity) |
-| `PaymentMethod` → `AbstractPaymentMethod` → `CashPayment`, ... | Ways to pay an order, each with its own rules |
-| `Payment` | Immutable receipt of a payment (order, type, amount, date, change) |
+| `PaymentMethod` → `AbstractPaymentMethod` → `CashPayment`, `CreditCardPayment`, ... | Ways to pay an order, each with its own rules |
+| `CreditCard` | Card with holder, 16-digit number (only exposed masked), expiry month, credit limit and available limit |
+| `Payment` | Immutable receipt of a payment (order, type, amount, date, change, optional reference) |
 | `Money` | Single place for the 2-decimal, half-up rounding rule |
 
 **Operations:** get the menu, create an order, add / remove an item, get the order total, pay an order, cancel an order.
@@ -46,7 +47,11 @@ PAID and CANCELLED are final: adding, removing, paying or cancelling again throw
 **Payment rules:**
 - *All methods*: the order must be given and not empty, and the payment date is a parameter.
 - *Cash*: the tendered amount must cover the total, otherwise `InsufficientPaymentException`; the difference is returned as change.
-- *Credit card* (next): the card must not be expired on the payment date and the total must be within the card limit.
+- *Credit card*:
+  - the card must not be expired on the payment date (it is valid until the last day of its expiry month), otherwise `CardExpiredException`;
+  - the total must be within the available limit, otherwise `CardLimitExceededException`;
+  - a successful payment reduces the available limit, and the receipt shows the masked card number (`**** **** **** 1234`);
+  - a failed payment does not change the limit.
 - *Meal voucher* (next): the voucher must be valid and have enough balance, and it cannot pay for alcoholic drinks.
 
 A payment method only takes the money and returns a `Payment` receipt; it does not change the order status.
