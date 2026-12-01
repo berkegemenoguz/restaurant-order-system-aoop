@@ -94,4 +94,22 @@ class CreditCardTest {
         CreditCard card = new CreditCard("Ayse", "4111222233334444", EXPIRY, LIMIT);
         assertFalse(card.getMaskedNumber().contains("4111222233334444"));
     }
+
+    @Test
+    void newCardHasWholeLimitAvailable() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        assertEquals(new BigDecimal("5000.00"), card.getAvailableLimit());
+    }
+
+    @Test
+    void limitIsEnoughForAmountEqualToLimit() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        assertTrue(card.hasAvailableLimitFor(new BigDecimal("5000.00")));
+    }
+
+    @Test
+    void limitIsNotEnoughForAmountAboveLimit() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        assertFalse(card.hasAvailableLimitFor(new BigDecimal("5000.01")));
+    }
 }

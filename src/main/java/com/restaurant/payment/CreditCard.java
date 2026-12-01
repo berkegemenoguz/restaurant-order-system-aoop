@@ -9,7 +9,7 @@ import java.time.YearMonth;
 
 /**
  * A credit card used to pay an order: holder name, 16-digit card number,
- * expiry month and credit limit.
+ * expiry month, credit limit and the part of the limit that is still available.
  */
 public class CreditCard {
 
@@ -19,6 +19,7 @@ public class CreditCard {
     private final String number;
     private final YearMonth expiry;
     private final BigDecimal creditLimit;
+    private BigDecimal availableLimit;
 
     /**
      * @throws InvalidPaymentException if a value is missing, the number does not
@@ -41,6 +42,14 @@ public class CreditCard {
         this.number = number;
         this.expiry = expiry;
         this.creditLimit = Money.round(creditLimit);
+        this.availableLimit = this.creditLimit;
+    }
+
+    /**
+     * Returns whether the available limit is enough for the given amount.
+     */
+    public boolean hasAvailableLimitFor(BigDecimal amount) {
+        return availableLimit.compareTo(amount) >= 0;
     }
 
     /**
@@ -74,5 +83,9 @@ public class CreditCard {
 
     public BigDecimal getCreditLimit() {
         return creditLimit;
+    }
+
+    public BigDecimal getAvailableLimit() {
+        return availableLimit;
     }
 }
