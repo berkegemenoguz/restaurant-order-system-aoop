@@ -4,6 +4,7 @@ import com.restaurant.common.Money;
 import com.restaurant.exception.InvalidPaymentException;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
 
 /**
@@ -40,6 +41,19 @@ public class CreditCard {
         this.number = number;
         this.expiry = expiry;
         this.creditLimit = Money.round(creditLimit);
+    }
+
+    /**
+     * Returns whether the card is expired on the given date. A card can be used
+     * until the last day of its expiry month.
+     *
+     * @throws InvalidPaymentException if the date is null
+     */
+    public boolean isExpiredOn(LocalDate date) {
+        if (date == null) {
+            throw new InvalidPaymentException("Date must not be null");
+        }
+        return date.isAfter(expiry.atEndOfMonth());
     }
 
     public String getHolderName() {

@@ -4,10 +4,13 @@ import com.restaurant.exception.InvalidPaymentException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CreditCardTest {
 
@@ -54,5 +57,29 @@ class CreditCardTest {
     void zeroLimitThrowsInvalidPaymentException() {
         assertThrows(InvalidPaymentException.class,
                 () -> new CreditCard("Ayse", NUMBER, EXPIRY, BigDecimal.ZERO));
+    }
+
+    @Test
+    void cardIsNotExpiredBeforeExpiryMonth() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        assertFalse(card.isExpiredOn(LocalDate.of(2028, 4, 30)));
+    }
+
+    @Test
+    void cardIsNotExpiredOnLastDayOfExpiryMonth() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        assertFalse(card.isExpiredOn(LocalDate.of(2028, 5, 31)));
+    }
+
+    @Test
+    void cardIsExpiredOnFirstDayAfterExpiryMonth() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        assertTrue(card.isExpiredOn(LocalDate.of(2028, 6, 1)));
+    }
+
+    @Test
+    void expiryCheckWithNullDateThrowsInvalidPaymentException() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        assertThrows(InvalidPaymentException.class, () -> card.isExpiredOn(null));
     }
 }
