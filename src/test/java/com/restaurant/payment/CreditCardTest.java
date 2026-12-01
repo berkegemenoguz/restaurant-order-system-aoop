@@ -82,4 +82,16 @@ class CreditCardTest {
         CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
         assertThrows(InvalidPaymentException.class, () -> card.isExpiredOn(null));
     }
+
+    @Test
+    void maskedNumberShowsOnlyLastFourDigits() {
+        CreditCard card = new CreditCard("Ayse", "4111222233334444", EXPIRY, LIMIT);
+        assertEquals("**** **** **** 4444", card.getMaskedNumber());
+    }
+
+    @Test
+    void maskedNumberDoesNotContainFullNumber() {
+        CreditCard card = new CreditCard("Ayse", "4111222233334444", EXPIRY, LIMIT);
+        assertFalse(card.getMaskedNumber().contains("4111222233334444"));
+    }
 }

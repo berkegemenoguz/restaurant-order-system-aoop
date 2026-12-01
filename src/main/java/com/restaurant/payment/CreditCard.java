@@ -56,6 +56,14 @@ public class CreditCard {
         return date.isAfter(expiry.atEndOfMonth());
     }
 
+    /**
+     * Returns the card number with only the last 4 digits visible,
+     * e.g. {@code **** **** **** 1111}. The full number is never exposed.
+     */
+    public String getMaskedNumber() {
+        return "**** **** **** " + number.substring(number.length() - 4);
+    }
+
     public String getHolderName() {
         return holderName;
     }
