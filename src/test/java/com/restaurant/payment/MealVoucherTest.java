@@ -1,0 +1,72 @@
+package com.restaurant.payment;
+
+import com.restaurant.exception.InvalidPaymentException;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class MealVoucherTest {
+
+    private static final LocalDate EXPIRY = LocalDate.of(2026, 12, 31);
+    private static final BigDecimal BALANCE = new BigDecimal("500");
+
+    @Test
+    void voucherKeepsItsData() {
+        MealVoucher voucher = new MealVoucher("MV-100", BALANCE, EXPIRY);
+        assertEquals("MV-100", voucher.getCode());
+        assertEquals(new BigDecimal("500.00"), voucher.getBalance());
+        assertEquals(EXPIRY, voucher.getExpiryDate());
+    }
+
+    @Test
+    void zeroBalanceIsAllowed() {
+        assertEquals(new BigDecimal("0.00"), new MealVoucher("MV-1", BigDecimal.ZERO, EXPIRY).getBalance());
+    }
+
+    @Test
+    void blankCodeThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new MealVoucher("", BALANCE, EXPIRY));
+    }
+
+    @Test
+    void negativeBalanceThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new MealVoucher("MV-1", new BigDecimal("-1"), EXPIRY));
+    }
+
+    @Test
+    void nullExpiryDateThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new MealVoucher("MV-1", BALANCE, null));
+    }
+
+    @Test
+    void voucherIsNotExpiredOnExpiryDate() {
+        assertFalse(new MealVoucher("MV-1", BALANCE, EXPIRY).isExpiredOn(EXPIRY));
+    }
+
+    @Test
+    void voucherIsExpiredTheDayAfterExpiryDate() {
+        assertTrue(new MealVoucher("MV-1", BALANCE, EXPIRY).isExpiredOn(LocalDate.of(2027, 1, 1)));
+    }
+
+    @Test
+    void expiryCheckWithNullDateThrowsInvalidPaymentException() {
+        MealVoucher voucher = new MealVoucher("MV-1", BALANCE, EXPIRY);
+        assertThrows(InvalidPaymentException.class, () -> voucher.isExpiredOn(null));
+    }
+
+    @Test
+    void balanceIsEnoughForEqualAmount() {
+        assertTrue(new MealVoucher("MV-1", BALANCE, EXPIRY).hasBalanceFor(new BigDecimal("500.00")));
+    }
+
+    @Test
+    void balanceIsNotEnoughForLargerAmount() {
+        assertFalse(new MealVoucher("MV-1", BALANCE, EXPIRY).hasBalanceFor(new BigDecimal("500.01")));
+    }
+}
