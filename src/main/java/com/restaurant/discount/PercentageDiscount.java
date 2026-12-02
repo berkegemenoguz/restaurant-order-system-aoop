@@ -4,7 +4,6 @@ import com.restaurant.common.Money;
 import com.restaurant.exception.InvalidDiscountException;
 import com.restaurant.exception.InvalidOrderException;
 import com.restaurant.order.Order;
-import com.restaurant.order.OrderLine;
 
 import java.math.BigDecimal;
 
@@ -36,10 +35,7 @@ public final class PercentageDiscount implements DiscountPolicy {
         if (order == null) {
             throw new InvalidOrderException("Order must not be null");
         }
-        BigDecimal subtotal = order.getLines().stream()
-                .map(OrderLine::getLineTotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return Percentages.of(subtotal, percentage);
+        return Percentages.of(order.getSubtotal(), percentage);
     }
 
     public BigDecimal getPercentage() {

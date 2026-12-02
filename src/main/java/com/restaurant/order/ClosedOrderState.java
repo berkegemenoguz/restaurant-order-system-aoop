@@ -1,5 +1,6 @@
 package com.restaurant.order;
 
+import com.restaurant.discount.DiscountPolicy;
 import com.restaurant.exception.InvalidOrderStateException;
 import com.restaurant.menu.MenuItem;
 
@@ -23,6 +24,11 @@ abstract class ClosedOrderState implements OrderState {
     @Override
     public void removeLine(Order order, String itemId) {
         throw rejected(order, "remove an item from");
+    }
+
+    @Override
+    public void applyDiscount(Order order, DiscountPolicy policy) {
+        throw rejected(order, "apply a discount to");
     }
 
     @Override

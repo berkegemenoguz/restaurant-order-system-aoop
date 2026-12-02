@@ -1,11 +1,12 @@
 package com.restaurant.order;
 
+import com.restaurant.discount.DiscountPolicy;
 import com.restaurant.exception.EmptyOrderException;
 import com.restaurant.menu.MenuItem;
 
 /**
- * The state of a new order: items can be added and removed, and the order can
- * be paid (if it is not empty) or cancelled.
+ * The state of a new order: items can be added and removed, a discount can be
+ * applied, and the order can be paid (if it is not empty) or cancelled.
  */
 final class OpenOrderState implements OrderState {
 
@@ -27,6 +28,11 @@ final class OpenOrderState implements OrderState {
     @Override
     public void removeLine(Order order, String itemId) {
         order.doRemoveLine(itemId);
+    }
+
+    @Override
+    public void applyDiscount(Order order, DiscountPolicy policy) {
+        order.doApplyDiscount(policy);
     }
 
     @Override

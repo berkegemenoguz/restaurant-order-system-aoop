@@ -1,6 +1,8 @@
 package com.restaurant.order;
 
 import com.restaurant.customer.Customer;
+import com.restaurant.discount.NoDiscount;
+import com.restaurant.discount.PercentageDiscount;
 import com.restaurant.exception.AgeRestrictionException;
 import com.restaurant.exception.InvalidCustomerException;
 import com.restaurant.exception.InvalidMenuItemException;
@@ -200,5 +202,19 @@ class OrderTest {
         order.addItem(burger, 1);
         order.addItem(cola, 1);
         assertFalse(order.hasAgeRestrictedItems());
+    }
+
+    @Test
+    void newOrderHasNoDiscount() {
+        assertEquals(NoDiscount.INSTANCE, order.getDiscountPolicy());
+    }
+
+    @Test
+    void appliedDiscountReducesTotalButNotSubtotal() {
+        order.addItem(burger, 2); // 360.00
+        order.applyDiscount(new PercentageDiscount(new BigDecimal("10")));
+        assertEquals(new BigDecimal("360.00"), order.getSubtotal());
+        assertEquals(new BigDecimal("36.00"), order.getDiscount());
+        assertEquals(new BigDecimal("324.00"), order.getTotal());
     }
 }

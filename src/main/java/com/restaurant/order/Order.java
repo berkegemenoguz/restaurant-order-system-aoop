@@ -2,8 +2,11 @@ package com.restaurant.order;
 
 import com.restaurant.common.Money;
 import com.restaurant.customer.Customer;
+import com.restaurant.discount.DiscountPolicy;
+import com.restaurant.discount.NoDiscount;
 import com.restaurant.exception.AgeRestrictionException;
 import com.restaurant.exception.EmptyOrderException;
+import com.restaurant.exception.InvalidDiscountException;
 import com.restaurant.exception.InvalidCustomerException;
 import com.restaurant.exception.InvalidMenuItemException;
 import com.restaurant.exception.InvalidOrderException;
@@ -27,6 +30,10 @@ import java.util.Map;
  * state calls back the package-private {@code do...} methods when the
  * operation is allowed.
  * <p>
+ * The total of the order is its subtotal minus the discount of its
+ * {@link DiscountPolicy} (<b>Strategy</b> pattern). A new order has
+ * {@link NoDiscount}, so the total is never calculated with a missing policy.
+ * <p>
  * The order date is given as a parameter; the system clock is never read.
  */
 public class Order {
@@ -36,6 +43,7 @@ public class Order {
     private final LocalDate orderDate;
     private final Map<String, OrderLine> lines = new LinkedHashMap<>();
     private OrderState state = OpenOrderState.INSTANCE;
+    private DiscountPolicy discountPolicy = NoDiscount.INSTANCE;
 
     public Order(String id, Customer customer, LocalDate orderDate) {
         if (id == null || id.isBlank()) {
@@ -120,6 +128,24 @@ public class Order {
     }
 
     /**
+     * Sets the discount policy of the order. The new policy replaces the old
+     * one; discounts are not combined.
+     *
+     * @throws InvalidDiscountException   if the policy is null
+     * @throws InvalidOrderStateException if the order is not open
+     */
+    public void applyDiscount(DiscountPolicy policy) {
+        state.applyDiscount(this, policy);
+    }
+
+    void doApplyDiscount(DiscountPolicy policy) {
+        if (policy == null) {
+            throw new InvalidDiscountException("Discount policy must not be null");
+        }
+        this.discountPolicy = policy;
+    }
+
+    /**
      * Marks the order as paid. Taking the money is the job of a payment method;
      * this only moves the order to the paid state.
      *
@@ -151,13 +177,30 @@ public class Order {
     }
 
     /**
-     * Returns the total price of the order, rounded to 2 decimals.
+     * Returns the price of all lines before the discount, rounded to 2 decimals.
      */
-    public BigDecimal getTotal() {
+    public BigDecimal getSubtotal() {
         BigDecimal sum = lines.values().stream()
                 .map(OrderLine::getLineTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return Money.round(sum);
+    }
+
+    /**
+     * Returns the discount of the current policy. The discount is never more
+     * than the subtotal, so the total can never be negative.
+     */
+    public BigDecimal getDiscount() {
+        BigDecimal discount = Money.round(discountPolicy.discountFor(this));
+        return discount.min(getSubtotal());
+    }
+
+    /**
+     * Returns the amount to pay: the subtotal minus the discount, rounded to
+     * 2 decimals. Payment methods charge this amount.
+     */
+    public BigDecimal getTotal() {
+        return Money.round(getSubtotal().subtract(getDiscount()));
     }
 
     /**
@@ -197,6 +240,10 @@ public class Order {
 
     public LocalDate getOrderDate() {
         return orderDate;
+    }
+
+    public DiscountPolicy getDiscountPolicy() {
+        return discountPolicy;
     }
 
     private OrderLine requireLine(String itemId) {
