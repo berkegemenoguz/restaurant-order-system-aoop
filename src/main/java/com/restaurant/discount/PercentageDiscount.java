@@ -16,8 +16,6 @@ import java.math.BigDecimal;
  */
 public final class PercentageDiscount implements DiscountPolicy {
 
-    private static final BigDecimal HUNDRED = new BigDecimal("100");
-
     private final BigDecimal percentage;
 
     /**
@@ -25,14 +23,7 @@ public final class PercentageDiscount implements DiscountPolicy {
      * @throws InvalidDiscountException if the percentage is missing or out of range
      */
     public PercentageDiscount(BigDecimal percentage) {
-        if (percentage == null) {
-            throw new InvalidDiscountException("Discount percentage must not be null");
-        }
-        if (percentage.signum() <= 0 || percentage.compareTo(HUNDRED) > 0) {
-            throw new InvalidDiscountException(
-                    "Discount percentage must be greater than 0 and at most 100, but was " + percentage);
-        }
-        this.percentage = percentage;
+        this.percentage = Percentages.requireValid(percentage);
     }
 
     /**
@@ -48,7 +39,7 @@ public final class PercentageDiscount implements DiscountPolicy {
         BigDecimal subtotal = order.getLines().stream()
                 .map(OrderLine::getLineTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return Money.round(subtotal.multiply(percentage).divide(HUNDRED));
+        return Percentages.of(subtotal, percentage);
     }
 
     public BigDecimal getPercentage() {
