@@ -1,6 +1,7 @@
 package com.restaurant.payment;
 
 import com.restaurant.common.Money;
+import com.restaurant.exception.InsufficientPaymentException;
 import com.restaurant.exception.InvalidPaymentException;
 
 import java.math.BigDecimal;
@@ -52,6 +53,23 @@ public class MealVoucher {
      */
     public boolean hasBalanceFor(BigDecimal amount) {
         return balance.compareTo(amount) >= 0;
+    }
+
+    /**
+     * Takes the given amount from the balance.
+     *
+     * @throws InvalidPaymentException      if the amount is not positive
+     * @throws InsufficientPaymentException if the balance does not cover the amount
+     */
+    public void redeem(BigDecimal amount) {
+        if (!Money.isPositive(amount)) {
+            throw new InvalidPaymentException("Redeemed amount must be greater than zero, but was " + amount);
+        }
+        if (!hasBalanceFor(amount)) {
+            throw new InsufficientPaymentException("Voucher " + code + " has a balance of " + balance
+                    + ", which does not cover " + amount);
+        }
+        balance = Money.round(balance.subtract(amount));
     }
 
     public String getCode() {

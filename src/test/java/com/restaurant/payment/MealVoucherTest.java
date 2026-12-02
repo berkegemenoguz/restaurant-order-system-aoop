@@ -1,5 +1,6 @@
 package com.restaurant.payment;
 
+import com.restaurant.exception.InsufficientPaymentException;
 import com.restaurant.exception.InvalidPaymentException;
 import org.junit.jupiter.api.Test;
 
@@ -68,5 +69,24 @@ class MealVoucherTest {
     @Test
     void balanceIsNotEnoughForLargerAmount() {
         assertFalse(new MealVoucher("MV-1", BALANCE, EXPIRY).hasBalanceFor(new BigDecimal("500.01")));
+    }
+
+    @Test
+    void redeemReducesBalance() {
+        MealVoucher voucher = new MealVoucher("MV-1", BALANCE, EXPIRY);
+        voucher.redeem(new BigDecimal("120.25"));
+        assertEquals(new BigDecimal("379.75"), voucher.getBalance());
+    }
+
+    @Test
+    void redeemAboveBalanceThrowsInsufficientPaymentException() {
+        MealVoucher voucher = new MealVoucher("MV-1", BALANCE, EXPIRY);
+        assertThrows(InsufficientPaymentException.class, () -> voucher.redeem(new BigDecimal("500.01")));
+    }
+
+    @Test
+    void redeemingZeroThrowsInvalidPaymentException() {
+        MealVoucher voucher = new MealVoucher("MV-1", BALANCE, EXPIRY);
+        assertThrows(InvalidPaymentException.class, () -> voucher.redeem(BigDecimal.ZERO));
     }
 }
