@@ -169,6 +169,14 @@ public class Order {
     }
 
     /**
+     * Returns whether the order contains at least one age restricted item,
+     * such as an alcoholic drink.
+     */
+    public boolean hasAgeRestrictedItems() {
+        return lines.values().stream().anyMatch(line -> line.getItem().isAgeRestricted());
+    }
+
+    /**
      * Returns the lines of the order as a read-only list.
      */
     public List<OrderLine> getLines() {

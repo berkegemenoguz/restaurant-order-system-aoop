@@ -187,4 +187,18 @@ class OrderTest {
         order.addItem(burger, 1);
         assertThrows(UnsupportedOperationException.class, () -> order.getLines().clear());
     }
+
+    @Test
+    void orderWithAlcoholicDrinkHasAgeRestrictedItems() {
+        order.addItem(burger, 1);
+        order.addItem(beer, 1);
+        assertTrue(order.hasAgeRestrictedItems());
+    }
+
+    @Test
+    void orderWithoutAlcoholHasNoAgeRestrictedItems() {
+        order.addItem(burger, 1);
+        order.addItem(cola, 1);
+        assertFalse(order.hasAgeRestrictedItems());
+    }
 }
