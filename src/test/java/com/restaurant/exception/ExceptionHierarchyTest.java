@@ -34,6 +34,7 @@ class ExceptionHierarchyTest {
         assertInstanceOf(RestaurantException.class, new InvalidCustomerException("m"));
         assertInstanceOf(RestaurantException.class, new InvalidOrderException("m"));
         assertInstanceOf(RestaurantException.class, new AgeRestrictionException("m"));
+        assertInstanceOf(RestaurantException.class, new InvalidDiscountException("m"));
     }
 
     @Test
