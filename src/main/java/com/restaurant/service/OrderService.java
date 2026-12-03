@@ -15,6 +15,7 @@ import com.restaurant.order.Order;
 import com.restaurant.order.OrderIdGenerator;
 import com.restaurant.repository.OrderRepository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
@@ -118,5 +119,15 @@ public class OrderService {
         order.removeItem(itemId, quantity);
         orderRepository.save(order);
         return order;
+    }
+
+    /**
+     * Returns the amount to pay for an order: the subtotal minus the discount
+     * of its discount policy, rounded to 2 decimals.
+     *
+     * @throws OrderNotFoundException if no order has this id
+     */
+    public BigDecimal getOrderTotal(String orderId) {
+        return orderRepository.findById(orderId).getTotal();
     }
 }

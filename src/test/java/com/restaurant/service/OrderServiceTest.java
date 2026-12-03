@@ -1,8 +1,10 @@
 package com.restaurant.service;
 
 import com.restaurant.customer.Customer;
+import com.restaurant.discount.PercentageDiscount;
 import com.restaurant.exception.InvalidCustomerException;
 import com.restaurant.exception.InvalidOrderException;
+import com.restaurant.exception.OrderNotFoundException;
 import com.restaurant.menu.Dessert;
 import com.restaurant.menu.Food;
 import com.restaurant.menu.Menu;
@@ -146,5 +148,34 @@ class OrderServiceTest {
         Order order = service.createOrder(customer, DATE);
         service.addItem(order.getId(), "F-1", 3);
         assertEquals(1, service.removeItem(order.getId(), "F-1", 2).getQuantityOf("F-1"));
+    }
+
+    @Test
+    void totalOfNewOrderIsZero() {
+        Order order = service.createOrder(customer, DATE);
+        assertEquals(new BigDecimal("0.00"), service.getOrderTotal(order.getId()));
+    }
+
+    @Test
+    void totalIsSumOfAddedItems() {
+        Order order = service.createOrder(customer, DATE);
+        service.addItem(order.getId(), "F-1", 2); // 360.00
+        service.addItem(order.getId(), "S-1", 1); //  90.00
+        assertEquals(new BigDecimal("450.00"), service.getOrderTotal(order.getId()));
+    }
+
+    @Test
+    void totalIncludesOrderDiscount() {
+        Order order = service.createOrder(customer, DATE);
+        service.addItem(order.getId(), "F-1", 2);
+        order.applyDiscount(new PercentageDiscount(new BigDecimal("10")));
+        assertEquals(new BigDecimal("324.00"), service.getOrderTotal(order.getId()));
+    }
+
+    @Test
+    void totalOfUnknownOrderThrowsOrderNotFoundException() {
+        OrderNotFoundException e = assertThrows(OrderNotFoundException.class,
+                () -> service.getOrderTotal("O-404"));
+        assertEquals("Order O-404 was not found", e.getMessage());
     }
 }
