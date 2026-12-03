@@ -1,20 +1,50 @@
 package com.restaurant.service;
 
+import com.restaurant.customer.Customer;
+import com.restaurant.exception.InvalidCustomerException;
+import com.restaurant.exception.InvalidOrderException;
+import com.restaurant.menu.Dessert;
+import com.restaurant.menu.Food;
 import com.restaurant.menu.Menu;
+import com.restaurant.menu.MenuItem;
+import com.restaurant.order.Order;
 import com.restaurant.order.OrderIdGenerator;
+import com.restaurant.order.OrderStatus;
 import com.restaurant.order.SequentialOrderIdGenerator;
 import com.restaurant.repository.InMemoryOrderRepository;
 import com.restaurant.repository.OrderRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OrderServiceTest {
+
+    private static final LocalDate DATE = LocalDate.of(2026, 12, 3);
 
     private final Menu menu = new Menu();
     private final OrderRepository repository = new InMemoryOrderRepository();
     private final OrderIdGenerator idGenerator = new SequentialOrderIdGenerator();
+
+    private final MenuItem burger = new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false);
+    private final MenuItem baklava = new Dessert("S-1", "Baklava", new BigDecimal("90.00"), false);
+    private final Customer customer = new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10));
+
+    private OrderService service;
+
+    @BeforeEach
+    void setUp() {
+        menu.addItem(burger);
+        menu.addItem(baklava);
+        service = new OrderService(menu, repository, idGenerator);
+    }
 
     @Test
     void missingMenuThrowsNullPointerException() {
@@ -35,5 +65,57 @@ class OrderServiceTest {
         NullPointerException e = assertThrows(NullPointerException.class,
                 () -> new OrderService(menu, repository, null));
         assertEquals("Order id generator must not be null", e.getMessage());
+    }
+
+    @Test
+    void getMenuReturnsMenuItems() {
+        assertEquals(List.of(burger, baklava), service.getMenu());
+    }
+
+    @Test
+    void getMenuReturnsReadOnlyList() {
+        assertThrows(UnsupportedOperationException.class, () -> service.getMenu().clear());
+    }
+
+    @Test
+    void createOrderReturnsOpenEmptyOrder() {
+        Order order = service.createOrder(customer, DATE);
+        assertEquals(OrderStatus.OPEN, order.getStatus());
+        assertTrue(order.isEmpty());
+    }
+
+    @Test
+    void createOrderUsesIdsFromGenerator() {
+        service.createOrder(customer, DATE);
+        assertEquals("O-2", service.createOrder(customer, DATE).getId());
+    }
+
+    @Test
+    void createOrderStoresOrderInRepository() {
+        Order order = service.createOrder(customer, DATE);
+        assertSame(order, repository.findById(order.getId()));
+    }
+
+    @Test
+    void createOrderKeepsCustomerAndDate() {
+        Order order = service.createOrder(customer, DATE);
+        assertEquals(customer, order.getCustomer());
+        assertEquals(DATE, order.getOrderDate());
+    }
+
+    @Test
+    void createOrderWithoutCustomerThrowsInvalidCustomerException() {
+        assertThrows(InvalidCustomerException.class, () -> service.createOrder(null, DATE));
+    }
+
+    @Test
+    void createOrderWithoutDateThrowsInvalidOrderException() {
+        assertThrows(InvalidOrderException.class, () -> service.createOrder(customer, null));
+    }
+
+    @Test
+    void failedCreateOrderStoresNothing() {
+        assertThrows(InvalidOrderException.class, () -> service.createOrder(customer, null));
+        assertTrue(repository.findAll().isEmpty());
     }
 }

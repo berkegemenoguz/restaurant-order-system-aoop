@@ -1,9 +1,16 @@
 package com.restaurant.service;
 
+import com.restaurant.customer.Customer;
+import com.restaurant.exception.InvalidCustomerException;
+import com.restaurant.exception.InvalidOrderException;
 import com.restaurant.menu.Menu;
+import com.restaurant.menu.MenuItem;
+import com.restaurant.order.Order;
 import com.restaurant.order.OrderIdGenerator;
 import com.restaurant.repository.OrderRepository;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -34,5 +41,27 @@ public class OrderService {
         this.menu = Objects.requireNonNull(menu, "Menu must not be null");
         this.orderRepository = Objects.requireNonNull(orderRepository, "Order repository must not be null");
         this.orderIdGenerator = Objects.requireNonNull(orderIdGenerator, "Order id generator must not be null");
+    }
+
+    /**
+     * Returns the items on the menu as a read-only list.
+     */
+    public List<MenuItem> getMenu() {
+        return menu.getItems();
+    }
+
+    /**
+     * Creates an empty, open order for the customer and stores it.
+     *
+     * @param customer  the customer who places the order
+     * @param orderDate the order date; the system clock is never read
+     * @return the new order, with an id from the id generator
+     * @throws InvalidCustomerException if the customer is {@code null}
+     * @throws InvalidOrderException    if the order date is {@code null}
+     */
+    public Order createOrder(Customer customer, LocalDate orderDate) {
+        Order order = new Order(orderIdGenerator.nextId(), customer, orderDate);
+        orderRepository.save(order);
+        return order;
     }
 }
