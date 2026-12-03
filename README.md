@@ -24,8 +24,21 @@ mvn test
 | `DiscountPolicy` → `NoDiscount`, `PercentageDiscount`, `WeekdayCategoryDiscount` | Discount rules that can be applied to an open order |
 | `Payment` | Immutable receipt of a payment (order, type, amount, date, change, optional reference) |
 | `Money` | Single place for the 2-decimal, half-up rounding rule |
+| `OrderService` | Entry point for the operations; coordinates the menu, the repository and the domain objects |
+| `OrderRepository` → `InMemoryOrderRepository` | Stores and finds orders |
+| `OrderIdGenerator` → `SequentialOrderIdGenerator` | Gives the id of each new order (`O-1`, `O-2`, ...) |
 
 **Operations:** get the menu, create an order, add / remove an item, get the order total, pay an order, cancel an order.
+
+| Operation | `OrderService` method |
+|---|---|
+| Get the menu | `getMenu()` |
+| Create an order | `createOrder(customer, orderDate)` |
+| Add an item | `addItem(orderId, itemId, quantity)` |
+| Remove an item | `removeItem(orderId, itemId)` / `removeItem(orderId, itemId, quantity)` |
+| Get the total | `getOrderTotal(orderId)` |
+| Pay an order | *(next)* |
+| Cancel an order | *(next)* |
 
 **Menu item rules:**
 - *Food*: price is the base price; has a preparation time and a vegetarian flag.
@@ -77,6 +90,29 @@ A payment method only takes the money and returns a `Payment` receipt; it does n
 
 Dates are always passed as parameters – the system clock is never read.
 
+## Service layer and dependency inversion
+
+`OrderService` does not contain business rules; it finds the objects and lets them do the work
+(the order checks its state, the customer's age, the quantities). Its collaborators are passed to the
+constructor:
+
+```java
+OrderService service = new OrderService(
+        menu,                              // the menu that orders are taken from
+        new InMemoryOrderRepository(),     // OrderRepository: where orders are stored
+        new SequentialOrderIdGenerator()); // OrderIdGenerator: ids of new orders
+```
+
+- The service depends on the `OrderRepository` and `OrderIdGenerator` **interfaces**, not on a storage
+  or id scheme. A database repository or a UUID generator could be passed in without changing the service
+  (Dependency Inversion and Open/Closed principles).
+- Tests build the service with a fresh in-memory repository and a sequential id generator, so every test
+  starts from a known state and the ids are predictable.
+- A missing dependency is a wiring error of the program, so the constructor fails fast with a
+  `NullPointerException` and a clear message instead of a domain exception.
+- An unknown order id throws `OrderNotFoundException`; an unknown menu item id throws `MenuItemNotFoundException`.
+  A failed operation does not change the order.
+
 ## Design patterns
 
 | Pattern | Where | Why |
@@ -88,7 +124,7 @@ Dates are always passed as parameters – the system clock is never read.
 | State | `OrderState` → `OpenOrderState`, `PaidOrderState`, `CancelledOrderState` | `Order` delegates to its current state, so allowed operations depend on the status without `if/switch` checks |
 | Factory | `MenuItemFactory` | Creates the right `MenuItem` subtype from a category and assigns ids, so clients depend only on `MenuItem` |
 | Observer (planned) | `OrderEventListener` | Notify interested parties when an order is paid / cancelled |
-| Repository (planned) | `OrderRepository` | Hides storage behind an interface (DIP, testability) |
+| Repository | `OrderRepository` → `InMemoryOrderRepository` | Hides storage behind an interface (DIP, testability) |
 
 ## Exception hierarchy
 
