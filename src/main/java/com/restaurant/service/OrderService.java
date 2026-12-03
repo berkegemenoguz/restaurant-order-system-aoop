@@ -1,8 +1,14 @@
 package com.restaurant.service;
 
 import com.restaurant.customer.Customer;
+import com.restaurant.exception.AgeRestrictionException;
 import com.restaurant.exception.InvalidCustomerException;
 import com.restaurant.exception.InvalidOrderException;
+import com.restaurant.exception.InvalidOrderStateException;
+import com.restaurant.exception.InvalidQuantityException;
+import com.restaurant.exception.ItemNotInOrderException;
+import com.restaurant.exception.MenuItemNotFoundException;
+import com.restaurant.exception.OrderNotFoundException;
 import com.restaurant.menu.Menu;
 import com.restaurant.menu.MenuItem;
 import com.restaurant.order.Order;
@@ -61,6 +67,55 @@ public class OrderService {
      */
     public Order createOrder(Customer customer, LocalDate orderDate) {
         Order order = new Order(orderIdGenerator.nextId(), customer, orderDate);
+        orderRepository.save(order);
+        return order;
+    }
+
+    /**
+     * Adds the given quantity of a menu item to an order.
+     *
+     * @return the updated order
+     * @throws OrderNotFoundException     if no order has this id
+     * @throws MenuItemNotFoundException  if the menu has no item with this id
+     * @throws InvalidQuantityException   if the quantity is not positive
+     * @throws AgeRestrictionException    if the customer is too young for the item
+     * @throws InvalidOrderStateException if the order is not open
+     */
+    public Order addItem(String orderId, String itemId, int quantity) {
+        Order order = orderRepository.findById(orderId);
+        MenuItem item = menu.findById(itemId);
+        order.addItem(item, quantity);
+        orderRepository.save(order);
+        return order;
+    }
+
+    /**
+     * Removes the whole line of an item from an order.
+     *
+     * @return the updated order
+     * @throws OrderNotFoundException     if no order has this id
+     * @throws ItemNotInOrderException    if the item is not in the order
+     * @throws InvalidOrderStateException if the order is not open
+     */
+    public Order removeItem(String orderId, String itemId) {
+        Order order = orderRepository.findById(orderId);
+        order.removeItem(itemId);
+        orderRepository.save(order);
+        return order;
+    }
+
+    /**
+     * Removes the given quantity of an item from an order.
+     *
+     * @return the updated order
+     * @throws OrderNotFoundException     if no order has this id
+     * @throws ItemNotInOrderException    if the item is not in the order
+     * @throws InvalidQuantityException   if the quantity is not positive or more than ordered
+     * @throws InvalidOrderStateException if the order is not open
+     */
+    public Order removeItem(String orderId, String itemId, int quantity) {
+        Order order = orderRepository.findById(orderId);
+        order.removeItem(itemId, quantity);
         orderRepository.save(order);
         return order;
     }

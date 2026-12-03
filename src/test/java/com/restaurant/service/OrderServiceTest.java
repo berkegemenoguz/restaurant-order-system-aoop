@@ -118,4 +118,33 @@ class OrderServiceTest {
         assertThrows(InvalidOrderException.class, () -> service.createOrder(customer, null));
         assertTrue(repository.findAll().isEmpty());
     }
+
+    @Test
+    void addItemAddsMenuItemToOrder() {
+        Order order = service.createOrder(customer, DATE);
+        service.addItem(order.getId(), "F-1", 2);
+        assertEquals(2, repository.findById(order.getId()).getQuantityOf("F-1"));
+    }
+
+    @Test
+    void addItemTwiceIncreasesQuantity() {
+        Order order = service.createOrder(customer, DATE);
+        service.addItem(order.getId(), "S-1", 1);
+        assertEquals(3, service.addItem(order.getId(), "S-1", 2).getQuantityOf("S-1"));
+    }
+
+    @Test
+    void removeItemRemovesWholeLine() {
+        Order order = service.createOrder(customer, DATE);
+        service.addItem(order.getId(), "F-1", 2);
+        service.addItem(order.getId(), "S-1", 1);
+        assertEquals(0, service.removeItem(order.getId(), "F-1").getQuantityOf("F-1"));
+    }
+
+    @Test
+    void removeItemQuantityKeepsRestOfLine() {
+        Order order = service.createOrder(customer, DATE);
+        service.addItem(order.getId(), "F-1", 3);
+        assertEquals(1, service.removeItem(order.getId(), "F-1", 2).getQuantityOf("F-1"));
+    }
 }
