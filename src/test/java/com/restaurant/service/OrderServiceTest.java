@@ -2,10 +2,16 @@ package com.restaurant.service;
 
 import com.restaurant.customer.Customer;
 import com.restaurant.discount.PercentageDiscount;
+import com.restaurant.exception.AgeRestrictionException;
 import com.restaurant.exception.InvalidCustomerException;
 import com.restaurant.exception.InvalidOrderException;
+import com.restaurant.exception.InvalidOrderStateException;
+import com.restaurant.exception.InvalidQuantityException;
+import com.restaurant.exception.ItemNotInOrderException;
+import com.restaurant.exception.MenuItemNotFoundException;
 import com.restaurant.exception.OrderNotFoundException;
 import com.restaurant.menu.Dessert;
+import com.restaurant.menu.Drink;
 import com.restaurant.menu.Food;
 import com.restaurant.menu.Menu;
 import com.restaurant.menu.MenuItem;
@@ -177,5 +183,68 @@ class OrderServiceTest {
         OrderNotFoundException e = assertThrows(OrderNotFoundException.class,
                 () -> service.getOrderTotal("O-404"));
         assertEquals("Order O-404 was not found", e.getMessage());
+    }
+
+    @Test
+    void addItemToUnknownOrderThrowsOrderNotFoundException() {
+        assertThrows(OrderNotFoundException.class, () -> service.addItem("O-404", "F-1", 1));
+    }
+
+    @Test
+    void addUnknownMenuItemThrowsMenuItemNotFoundException() {
+        Order order = service.createOrder(customer, DATE);
+        assertThrows(MenuItemNotFoundException.class, () -> service.addItem(order.getId(), "X-9", 1));
+    }
+
+    @Test
+    void addItemWithZeroQuantityThrowsInvalidQuantityException() {
+        Order order = service.createOrder(customer, DATE);
+        assertThrows(InvalidQuantityException.class, () -> service.addItem(order.getId(), "F-1", 0));
+    }
+
+    @Test
+    void addAlcoholForMinorThrowsAgeRestrictionException() {
+        menu.addItem(new Drink("D-2", "Beer", new BigDecimal("100.00"), 500, true));
+        Customer minor = new Customer("C-2", "Can", LocalDate.of(2012, 5, 1));
+        Order order = service.createOrder(minor, DATE);
+        assertThrows(AgeRestrictionException.class, () -> service.addItem(order.getId(), "D-2", 1));
+    }
+
+    @Test
+    void addItemToCancelledOrderThrowsInvalidOrderStateException() {
+        Order order = service.createOrder(customer, DATE);
+        order.cancel();
+        assertThrows(InvalidOrderStateException.class, () -> service.addItem(order.getId(), "F-1", 1));
+    }
+
+    @Test
+    void failedAddItemDoesNotChangeOrder() {
+        Order order = service.createOrder(customer, DATE);
+        service.addItem(order.getId(), "F-1", 1);
+        assertThrows(MenuItemNotFoundException.class, () -> service.addItem(order.getId(), "X-9", 1));
+        assertEquals(new BigDecimal("180.00"), service.getOrderTotal(order.getId()));
+    }
+
+    @Test
+    void removeItemFromUnknownOrderThrowsOrderNotFoundException() {
+        assertThrows(OrderNotFoundException.class, () -> service.removeItem("O-404", "F-1"));
+    }
+
+    @Test
+    void removeItemNotInOrderThrowsItemNotInOrderException() {
+        Order order = service.createOrder(customer, DATE);
+        assertThrows(ItemNotInOrderException.class, () -> service.removeItem(order.getId(), "F-1"));
+    }
+
+    @Test
+    void removeMoreThanOrderedThrowsInvalidQuantityException() {
+        Order order = service.createOrder(customer, DATE);
+        service.addItem(order.getId(), "F-1", 1);
+        assertThrows(InvalidQuantityException.class, () -> service.removeItem(order.getId(), "F-1", 2));
+    }
+
+    @Test
+    void removeQuantityFromUnknownOrderThrowsOrderNotFoundException() {
+        assertThrows(OrderNotFoundException.class, () -> service.removeItem("O-404", "F-1", 1));
     }
 }
