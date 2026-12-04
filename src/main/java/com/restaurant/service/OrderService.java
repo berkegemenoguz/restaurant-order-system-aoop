@@ -40,7 +40,7 @@ import java.util.Objects;
  * service does not create its own dependencies (Dependency Inversion
  * principle) and tests can pass in-memory versions.
  * <p>
- * When an order is paid, the service publishes an {@link OrderEvent} through
+ * When an order is paid or cancelled, the service publishes an {@link OrderEvent} through
  * its {@link OrderEventPublisher}; listeners subscribed to that publisher are
  * notified without the service knowing them (Observer pattern).
  */
@@ -197,6 +197,10 @@ public class OrderService {
 
     /**
      * Cancels an open order. A paid or cancelled order cannot be cancelled.
+     * <p>
+     * After the order is cancelled an {@link OrderEventType#ORDER_CANCELLED}
+     * event with the cancellation date and the total the order had is
+     * published; a rejected cancellation publishes nothing.
      *
      * @param orderId          the order to cancel
      * @param cancellationDate the day of the cancellation; the system clock is
@@ -217,6 +221,8 @@ public class OrderService {
         }
         order.cancel();
         orderRepository.save(order);
+        eventPublisher.publish(new OrderEvent(orderId, OrderEventType.ORDER_CANCELLED, cancellationDate,
+                order.getTotal()));
         return order;
     }
 }
