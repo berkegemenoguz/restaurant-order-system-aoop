@@ -24,9 +24,12 @@ mvn test
 | `DiscountPolicy` → `NoDiscount`, `PercentageDiscount`, `WeekdayCategoryDiscount` | Discount rules that can be applied to an open order |
 | `Payment` | Immutable receipt of a payment (order, type, amount, date, change, optional reference) |
 | `Money` | Single place for the 2-decimal, half-up rounding rule |
-| `OrderService` | Entry point for the operations; coordinates the menu, the repository and the domain objects |
+| `OrderService` | Entry point for the operations; coordinates the menu, the repositories and the domain objects |
 | `OrderRepository` → `InMemoryOrderRepository` | Stores and finds orders |
+| `PaymentRepository` → `InMemoryPaymentRepository` | Stores the receipt of each paid order (at most one per order) |
 | `OrderIdGenerator` → `SequentialOrderIdGenerator` | Gives the id of each new order (`O-1`, `O-2`, ...) |
+| `OrderEvent` / `OrderEventType` | Immutable record of something that happened to an order (`ORDER_PAID`, `ORDER_CANCELLED`) |
+| `OrderEventPublisher` / `OrderEventListener` | Sends order events to the subscribed listeners |
 
 **Operations:** get the menu, create an order, add / remove an item, get the order total, pay an order, cancel an order.
 
@@ -37,8 +40,9 @@ mvn test
 | Add an item | `addItem(orderId, itemId, quantity)` |
 | Remove an item | `removeItem(orderId, itemId)` / `removeItem(orderId, itemId, quantity)` |
 | Get the total | `getOrderTotal(orderId)` |
-| Pay an order | *(next)* |
-| Cancel an order | *(next)* |
+| Pay an order | `payOrder(orderId, paymentMethod, paymentDate)` |
+| Cancel an order | `cancelOrder(orderId, cancellationDate)` |
+| Get the receipt of a paid order | `getPaymentFor(orderId)` |
 
 **Menu item rules:**
 - *Food*: price is the base price; has a preparation time and a vegetarian flag.
@@ -72,6 +76,9 @@ OPEN --cancel()------> CANCELLED
 PAID and CANCELLED are final: adding or removing items, applying a discount, paying or cancelling again
 throws `InvalidOrderStateException`.
 
+In the service, `payOrder` moves an order to PAID and `cancelOrder` moves it to CANCELLED.
+The cancellation date cannot be before the order date (`InvalidOrderException`).
+
 **Payment rules:**
 - *All methods*: the order must be given and not empty, and the payment date is a parameter.
 - *Cash*: the tendered amount must cover the total, otherwise `InsufficientPaymentException`; the difference is returned as change.
@@ -87,6 +94,12 @@ throws `InvalidOrderStateException`.
   - a successful payment reduces the balance, and the receipt shows the voucher code.
 
 A payment method only takes the money and returns a `Payment` receipt; it does not change the order status.
+`OrderService.payOrder` does the rest:
+- it checks that the order is OPEN **before** any money is taken, so a paid or cancelled order is never charged;
+- only after the payment method succeeds is the order marked as PAID, the receipt stored and the event published;
+- a failed payment leaves everything unchanged: the order stays OPEN, the card limit or voucher balance is not reduced,
+  and the order can be paid again with another method;
+- `getPaymentFor(orderId)` returns the stored receipt; an order that is not paid has none (`InvalidOrderStateException`).
 
 Dates are always passed as parameters – the system clock is never read.
 
@@ -97,21 +110,50 @@ Dates are always passed as parameters – the system clock is never read.
 constructor:
 
 ```java
+OrderEventPublisher events = new OrderEventPublisher();
 OrderService service = new OrderService(
         menu,                              // the menu that orders are taken from
         new InMemoryOrderRepository(),     // OrderRepository: where orders are stored
-        new SequentialOrderIdGenerator()); // OrderIdGenerator: ids of new orders
+        new InMemoryPaymentRepository(),   // PaymentRepository: receipts of paid orders
+        new SequentialOrderIdGenerator(),  // OrderIdGenerator: ids of new orders
+        events);                           // OrderEventPublisher: notifies the listeners
 ```
 
-- The service depends on the `OrderRepository` and `OrderIdGenerator` **interfaces**, not on a storage
-  or id scheme. A database repository or a UUID generator could be passed in without changing the service
-  (Dependency Inversion and Open/Closed principles).
+Two shorter constructors only fill in defaults (a publisher without listeners and an in-memory
+payment repository), so most tests can build the service with the menu, the order repository and the id generator.
+
+- The service depends on the `OrderRepository`, `PaymentRepository` and `OrderIdGenerator` **interfaces**,
+  not on a storage or id scheme. A database repository or a UUID generator could be passed in without changing
+  the service (Dependency Inversion and Open/Closed principles).
 - Tests build the service with a fresh in-memory repository and a sequential id generator, so every test
   starts from a known state and the ids are predictable.
 - A missing dependency is a wiring error of the program, so the constructor fails fast with a
   `NullPointerException` and a clear message instead of a domain exception.
 - An unknown order id throws `OrderNotFoundException`; an unknown menu item id throws `MenuItemNotFoundException`.
   A failed operation does not change the order.
+
+## Order events (Observer)
+
+When an order is paid or cancelled, `OrderService` publishes an `OrderEvent` (order id, type, date, amount)
+through its `OrderEventPublisher`. Any class that implements `OrderEventListener` can subscribe:
+
+```java
+List<OrderEvent> received = new ArrayList<>();
+events.subscribe(received::add);   // a lambda or method reference is enough
+
+service.payOrder("O-1", new CashPayment(new BigDecimal("500")), LocalDate.of(2026, 12, 4));
+// received: [ORDER_PAID, O-1, 2026-12-04, 450.00]
+```
+
+- `ORDER_PAID` carries the paid amount and the payment date; `ORDER_CANCELLED` carries the total the order had
+  and the cancellation date.
+- Events are published **after** the order is saved, so a listener already sees the new status.
+- A failed or rejected operation publishes nothing.
+- Listeners are called in subscription order; a listener that subscribes twice is called once, and
+  `unsubscribe` stops the events.
+- The service does not know its listeners, so a new reaction (a sales report, a kitchen screen, loyalty points)
+  is a new listener class and needs no change in `OrderService` (Open/Closed principle).
+- `OrderEvent` is immutable, so one listener cannot change what the next one receives.
 
 ## Design patterns
 
@@ -123,8 +165,9 @@ OrderService service = new OrderService(
 | Null Object | `NoDiscount` | Default policy of a new order, so the total never needs a `null` check |
 | State | `OrderState` → `OpenOrderState`, `PaidOrderState`, `CancelledOrderState` | `Order` delegates to its current state, so allowed operations depend on the status without `if/switch` checks |
 | Factory | `MenuItemFactory` | Creates the right `MenuItem` subtype from a category and assigns ids, so clients depend only on `MenuItem` |
-| Observer (planned) | `OrderEventListener` | Notify interested parties when an order is paid / cancelled |
-| Repository | `OrderRepository` → `InMemoryOrderRepository` | Hides storage behind an interface (DIP, testability) |
+| Observer | `OrderEventPublisher` (subject), `OrderEventListener` (observer) | `OrderService` publishes paid / cancelled events without knowing who listens |
+| Repository | `OrderRepository`, `PaymentRepository` → in-memory versions | Hides storage behind an interface (DIP, testability) |
+| Dependency Injection | `OrderService` constructor | Collaborators are passed in, so tests and other storage can be plugged in |
 
 ## Exception hierarchy
 
