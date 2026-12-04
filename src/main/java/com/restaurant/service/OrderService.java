@@ -22,7 +22,9 @@ import com.restaurant.order.OrderIdGenerator;
 import com.restaurant.order.OrderStatus;
 import com.restaurant.payment.Payment;
 import com.restaurant.payment.PaymentMethod;
+import com.restaurant.repository.InMemoryPaymentRepository;
 import com.restaurant.repository.OrderRepository;
+import com.restaurant.repository.PaymentRepository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -34,11 +36,12 @@ import java.util.Objects;
  * add and remove items, get the total, pay and cancel.
  * <p>
  * The service only coordinates; the rules stay in the domain classes
- * ({@code Order}, its states, the payment methods). Every collaborator is
+ * ({@code Order}, its states, the payment methods). Every collaborator can be
  * passed to the constructor (<b>constructor injection</b>) and is used through
- * an interface where there can be more than one implementation, so the
- * service does not create its own dependencies (Dependency Inversion
- * principle) and tests can pass in-memory versions.
+ * an interface where there can be more than one implementation (Dependency
+ * Inversion principle), so tests can pass in-memory versions. The shorter
+ * constructors only fill in defaults: an event publisher without listeners and
+ * an in-memory payment store.
  * <p>
  * When an order is paid or cancelled, the service publishes an {@link OrderEvent} through
  * its {@link OrderEventPublisher}; listeners subscribed to that publisher are
@@ -48,31 +51,46 @@ public class OrderService {
 
     private final Menu menu;
     private final OrderRepository orderRepository;
+    private final PaymentRepository paymentRepository;
     private final OrderIdGenerator orderIdGenerator;
     private final OrderEventPublisher eventPublisher;
 
     /**
-     * Creates a service whose events have no listeners.
+     * Creates a service whose events have no listeners and whose payments are
+     * kept in memory.
      *
      * @throws NullPointerException if a dependency is missing
-     * @see #OrderService(Menu, OrderRepository, OrderIdGenerator, OrderEventPublisher)
+     * @see #OrderService(Menu, OrderRepository, PaymentRepository, OrderIdGenerator, OrderEventPublisher)
      */
     public OrderService(Menu menu, OrderRepository orderRepository, OrderIdGenerator orderIdGenerator) {
         this(menu, orderRepository, orderIdGenerator, new OrderEventPublisher());
     }
 
     /**
-     * @param menu             the menu that orders are taken from
-     * @param orderRepository  where orders are stored
-     * @param orderIdGenerator gives the id of each new order
-     * @param eventPublisher   receives the order events and passes them to its listeners
-     * @throws NullPointerException if a dependency is missing; this is a
-     *                              wiring error of the program, not a domain error
+     * Creates a service whose payments are kept in memory.
+     *
+     * @throws NullPointerException if a dependency is missing
+     * @see #OrderService(Menu, OrderRepository, PaymentRepository, OrderIdGenerator, OrderEventPublisher)
      */
     public OrderService(Menu menu, OrderRepository orderRepository, OrderIdGenerator orderIdGenerator,
                         OrderEventPublisher eventPublisher) {
+        this(menu, orderRepository, new InMemoryPaymentRepository(), orderIdGenerator, eventPublisher);
+    }
+
+    /**
+     * @param menu              the menu that orders are taken from
+     * @param orderRepository   where orders are stored
+     * @param paymentRepository where the payments of paid orders are stored
+     * @param orderIdGenerator  gives the id of each new order
+     * @param eventPublisher    receives the order events and passes them to its listeners
+     * @throws NullPointerException if a dependency is missing; this is a
+     *                              wiring error of the program, not a domain error
+     */
+    public OrderService(Menu menu, OrderRepository orderRepository, PaymentRepository paymentRepository,
+                        OrderIdGenerator orderIdGenerator, OrderEventPublisher eventPublisher) {
         this.menu = Objects.requireNonNull(menu, "Menu must not be null");
         this.orderRepository = Objects.requireNonNull(orderRepository, "Order repository must not be null");
+        this.paymentRepository = Objects.requireNonNull(paymentRepository, "Payment repository must not be null");
         this.orderIdGenerator = Objects.requireNonNull(orderIdGenerator, "Order id generator must not be null");
         this.eventPublisher = Objects.requireNonNull(eventPublisher, "Order event publisher must not be null");
     }
@@ -165,6 +183,8 @@ public class OrderService {
      * order is never charged. If the payment method rejects the payment, the
      * order stays open and can be paid again with another method.
      * <p>
+     * The receipt of a successful payment is stored and can be read again with
+     * {@link #getPaymentFor(String)}.
      * After a successful payment an {@link OrderEventType#ORDER_PAID} event
      * with the paid amount and the payment date is published; a failed payment
      * publishes nothing.
@@ -191,8 +211,24 @@ public class OrderService {
         Payment payment = method.pay(order, date);
         order.markAsPaid();
         orderRepository.save(order);
+        paymentRepository.save(payment);
         eventPublisher.publish(new OrderEvent(orderId, OrderEventType.ORDER_PAID, date, payment.getAmount()));
         return payment;
+    }
+
+    /**
+     * Returns the receipt of a paid order.
+     *
+     * @param orderId the paid order
+     * @return the payment that was made for the order
+     * @throws OrderNotFoundException     if no order has this id
+     * @throws InvalidOrderStateException if the order is not paid, so it has no payment
+     */
+    public Payment getPaymentFor(String orderId) {
+        Order order = orderRepository.findById(orderId);
+        return paymentRepository.findByOrderId(orderId)
+                .orElseThrow(() -> new InvalidOrderStateException("Order " + orderId
+                        + " has no payment because it is " + order.getStatus()));
     }
 
     /**
