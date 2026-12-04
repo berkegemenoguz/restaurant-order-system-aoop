@@ -1,6 +1,9 @@
 package com.restaurant.service;
 
 import com.restaurant.customer.Customer;
+import com.restaurant.event.OrderEvent;
+import com.restaurant.event.OrderEventPublisher;
+import com.restaurant.event.OrderEventType;
 import com.restaurant.exception.AgeRestrictionException;
 import com.restaurant.exception.EmptyOrderException;
 import com.restaurant.exception.InvalidCustomerException;
@@ -36,24 +39,42 @@ import java.util.Objects;
  * an interface where there can be more than one implementation, so the
  * service does not create its own dependencies (Dependency Inversion
  * principle) and tests can pass in-memory versions.
+ * <p>
+ * When an order is paid, the service publishes an {@link OrderEvent} through
+ * its {@link OrderEventPublisher}; listeners subscribed to that publisher are
+ * notified without the service knowing them (Observer pattern).
  */
 public class OrderService {
 
     private final Menu menu;
     private final OrderRepository orderRepository;
     private final OrderIdGenerator orderIdGenerator;
+    private final OrderEventPublisher eventPublisher;
+
+    /**
+     * Creates a service whose events have no listeners.
+     *
+     * @throws NullPointerException if a dependency is missing
+     * @see #OrderService(Menu, OrderRepository, OrderIdGenerator, OrderEventPublisher)
+     */
+    public OrderService(Menu menu, OrderRepository orderRepository, OrderIdGenerator orderIdGenerator) {
+        this(menu, orderRepository, orderIdGenerator, new OrderEventPublisher());
+    }
 
     /**
      * @param menu             the menu that orders are taken from
      * @param orderRepository  where orders are stored
      * @param orderIdGenerator gives the id of each new order
+     * @param eventPublisher   receives the order events and passes them to its listeners
      * @throws NullPointerException if a dependency is missing; this is a
      *                              wiring error of the program, not a domain error
      */
-    public OrderService(Menu menu, OrderRepository orderRepository, OrderIdGenerator orderIdGenerator) {
+    public OrderService(Menu menu, OrderRepository orderRepository, OrderIdGenerator orderIdGenerator,
+                        OrderEventPublisher eventPublisher) {
         this.menu = Objects.requireNonNull(menu, "Menu must not be null");
         this.orderRepository = Objects.requireNonNull(orderRepository, "Order repository must not be null");
         this.orderIdGenerator = Objects.requireNonNull(orderIdGenerator, "Order id generator must not be null");
+        this.eventPublisher = Objects.requireNonNull(eventPublisher, "Order event publisher must not be null");
     }
 
     /**
@@ -143,6 +164,10 @@ public class OrderService {
      * The status is checked before any money is taken, so a paid or cancelled
      * order is never charged. If the payment method rejects the payment, the
      * order stays open and can be paid again with another method.
+     * <p>
+     * After a successful payment an {@link OrderEventType#ORDER_PAID} event
+     * with the paid amount and the payment date is published; a failed payment
+     * publishes nothing.
      *
      * @param orderId the order to pay
      * @param method  how the order is paid (cash, credit card, meal voucher, ...)
@@ -166,6 +191,7 @@ public class OrderService {
         Payment payment = method.pay(order, date);
         order.markAsPaid();
         orderRepository.save(order);
+        eventPublisher.publish(new OrderEvent(orderId, OrderEventType.ORDER_PAID, date, payment.getAmount()));
         return payment;
     }
 
