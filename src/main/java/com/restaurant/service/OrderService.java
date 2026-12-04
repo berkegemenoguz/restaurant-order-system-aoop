@@ -2,17 +2,23 @@ package com.restaurant.service;
 
 import com.restaurant.customer.Customer;
 import com.restaurant.exception.AgeRestrictionException;
+import com.restaurant.exception.EmptyOrderException;
 import com.restaurant.exception.InvalidCustomerException;
 import com.restaurant.exception.InvalidOrderException;
 import com.restaurant.exception.InvalidOrderStateException;
+import com.restaurant.exception.InvalidPaymentException;
 import com.restaurant.exception.InvalidQuantityException;
 import com.restaurant.exception.ItemNotInOrderException;
 import com.restaurant.exception.MenuItemNotFoundException;
 import com.restaurant.exception.OrderNotFoundException;
+import com.restaurant.exception.PaymentException;
 import com.restaurant.menu.Menu;
 import com.restaurant.menu.MenuItem;
 import com.restaurant.order.Order;
 import com.restaurant.order.OrderIdGenerator;
+import com.restaurant.order.OrderStatus;
+import com.restaurant.payment.Payment;
+import com.restaurant.payment.PaymentMethod;
 import com.restaurant.repository.OrderRepository;
 
 import java.math.BigDecimal;
@@ -129,5 +135,37 @@ public class OrderService {
      */
     public BigDecimal getOrderTotal(String orderId) {
         return orderRepository.findById(orderId).getTotal();
+    }
+
+    /**
+     * Pays an order with the given payment method and marks it as paid.
+     * <p>
+     * The status is checked before any money is taken, so a paid or cancelled
+     * order is never charged. If the payment method rejects the payment, the
+     * order stays open and can be paid again with another method.
+     *
+     * @param orderId the order to pay
+     * @param method  how the order is paid (cash, credit card, meal voucher, ...)
+     * @param date    the payment date; the system clock is never read
+     * @return the receipt of the payment
+     * @throws OrderNotFoundException     if no order has this id
+     * @throws InvalidOrderStateException if the order is not open
+     * @throws InvalidPaymentException   if the payment method or the date is missing
+     * @throws EmptyOrderException        if the order has no items
+     * @throws PaymentException           if the payment method rejects the payment
+     */
+    public Payment payOrder(String orderId, PaymentMethod method, LocalDate date) {
+        Order order = orderRepository.findById(orderId);
+        if (order.getStatus() != OrderStatus.OPEN) {
+            throw new InvalidOrderStateException("Cannot pay order " + orderId
+                    + " because it is " + order.getStatus());
+        }
+        if (method == null) {
+            throw new InvalidPaymentException("Payment method must not be null");
+        }
+        Payment payment = method.pay(order, date);
+        order.markAsPaid();
+        orderRepository.save(order);
+        return payment;
     }
 }
