@@ -168,4 +168,29 @@ public class OrderService {
         orderRepository.save(order);
         return payment;
     }
+
+    /**
+     * Cancels an open order. A paid or cancelled order cannot be cancelled.
+     *
+     * @param orderId          the order to cancel
+     * @param cancellationDate the day of the cancellation; the system clock is
+     *                         never read, and the date cannot be before the order date
+     * @return the cancelled order
+     * @throws OrderNotFoundException     if no order has this id
+     * @throws InvalidOrderException      if the date is missing or before the order date
+     * @throws InvalidOrderStateException if the order is already paid or cancelled
+     */
+    public Order cancelOrder(String orderId, LocalDate cancellationDate) {
+        Order order = orderRepository.findById(orderId);
+        if (cancellationDate == null) {
+            throw new InvalidOrderException("Cancellation date must not be null");
+        }
+        if (cancellationDate.isBefore(order.getOrderDate())) {
+            throw new InvalidOrderException("Order " + orderId + " cannot be cancelled on " + cancellationDate
+                    + " because it was created on " + order.getOrderDate());
+        }
+        order.cancel();
+        orderRepository.save(order);
+        return order;
+    }
 }
