@@ -12,6 +12,7 @@ import com.restaurant.exception.InvalidOrderStateException;
 import com.restaurant.exception.InvalidPaymentException;
 import com.restaurant.exception.InvalidQuantityException;
 import com.restaurant.exception.ItemNotInOrderException;
+import com.restaurant.exception.ItemUnavailableException;
 import com.restaurant.exception.MenuItemNotFoundException;
 import com.restaurant.exception.OrderNotFoundException;
 import com.restaurant.exception.PaymentException;
@@ -118,11 +119,13 @@ public class OrderService {
     }
 
     /**
-     * Adds the given quantity of a menu item to an order.
+     * Adds the given quantity of a menu item to an order. Only items that are
+     * available on the menu can be ordered.
      *
      * @return the updated order
      * @throws OrderNotFoundException     if no order has this id
      * @throws MenuItemNotFoundException  if the menu has no item with this id
+     * @throws ItemUnavailableException   if the item is marked as unavailable on the menu
      * @throws InvalidQuantityException   if the quantity is not positive
      * @throws AgeRestrictionException    if the customer is too young for the item
      * @throws InvalidOrderStateException if the order is not open
@@ -130,6 +133,9 @@ public class OrderService {
     public Order addItem(String orderId, String itemId, int quantity) {
         Order order = orderRepository.findById(orderId);
         MenuItem item = menu.findById(itemId);
+        if (!menu.isAvailable(itemId)) {
+            throw new ItemUnavailableException(item.getName() + " (" + itemId + ") is not available at the moment");
+        }
         order.addItem(item, quantity);
         orderRepository.save(order);
         return order;

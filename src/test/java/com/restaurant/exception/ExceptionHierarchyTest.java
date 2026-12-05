@@ -28,6 +28,7 @@ class ExceptionHierarchyTest {
         assertInstanceOf(RestaurantException.class, new InvalidQuantityException("m"));
         assertInstanceOf(RestaurantException.class, new OrderNotFoundException("m"));
         assertInstanceOf(RestaurantException.class, new ItemNotInOrderException("m"));
+        assertInstanceOf(RestaurantException.class, new ItemUnavailableException("m"));
         assertInstanceOf(RestaurantException.class, new InvalidOrderStateException("m"));
         assertInstanceOf(RestaurantException.class, new EmptyOrderException("m"));
         assertInstanceOf(RestaurantException.class, new PaymentException("m"));
