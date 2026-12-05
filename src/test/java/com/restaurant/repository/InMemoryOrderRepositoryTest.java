@@ -1,6 +1,7 @@
 package com.restaurant.repository;
 
 import com.restaurant.customer.Customer;
+import com.restaurant.exception.InvalidCustomerException;
 import com.restaurant.exception.InvalidOrderException;
 import com.restaurant.exception.OrderNotFoundException;
 import com.restaurant.order.Order;
@@ -106,5 +107,54 @@ class InMemoryOrderRepositoryTest {
     void saveNullOrderThrowsInvalidOrderException() {
         InvalidOrderException e = assertThrows(InvalidOrderException.class, () -> repository.save(null));
         assertEquals("Order to save must not be null", e.getMessage());
+    }
+
+    // --- findByCustomer ---
+
+    @Test
+    void findByCustomerReturnsOnlyOrdersOfThatCustomer() {
+        Customer other = new Customer("C-2", "Mehmet", LocalDate.of(1990, 1, 1));
+        Order first = order("O-1");
+        Order foreign = new Order("O-2", other, DATE);
+        Order second = order("O-3");
+        repository.save(first);
+        repository.save(foreign);
+        repository.save(second);
+
+        assertEquals(List.of(first, second), repository.findByCustomer("C-1"));
+        assertEquals(List.of(foreign), repository.findByCustomer("C-2"));
+    }
+
+    @Test
+    void findByCustomerWithoutOrdersReturnsEmptyList() {
+        repository.save(order("O-1"));
+        assertTrue(repository.findByCustomer("C-9").isEmpty());
+    }
+
+    @Test
+    void findByCustomerDoesNotDuplicateResavedOrder() {
+        Order order = order("O-1");
+        repository.save(order);
+        repository.save(order);
+        assertEquals(List.of(order), repository.findByCustomer("C-1"));
+    }
+
+    @Test
+    void findByCustomerReturnsReadOnlyList() {
+        repository.save(order("O-1"));
+        List<Order> orders = repository.findByCustomer("C-1");
+        assertThrows(UnsupportedOperationException.class, () -> orders.add(order("O-2")));
+    }
+
+    @Test
+    void findByBlankCustomerIdThrowsInvalidCustomerException() {
+        InvalidCustomerException e = assertThrows(InvalidCustomerException.class,
+                () -> repository.findByCustomer(" "));
+        assertEquals("Customer id must not be blank", e.getMessage());
+    }
+
+    @Test
+    void findByNullCustomerIdThrowsInvalidCustomerException() {
+        assertThrows(InvalidCustomerException.class, () -> repository.findByCustomer(null));
     }
 }

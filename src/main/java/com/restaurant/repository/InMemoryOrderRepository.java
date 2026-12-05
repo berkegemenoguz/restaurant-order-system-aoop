@@ -1,5 +1,6 @@
 package com.restaurant.repository;
 
+import com.restaurant.exception.InvalidCustomerException;
 import com.restaurant.exception.InvalidOrderException;
 import com.restaurant.exception.OrderNotFoundException;
 import com.restaurant.order.Order;
@@ -52,5 +53,18 @@ public class InMemoryOrderRepository implements OrderRepository {
     @Override
     public List<Order> findAll() {
         return List.copyOf(orders.values());
+    }
+
+    /**
+     * @throws InvalidCustomerException if the customer id is {@code null} or blank
+     */
+    @Override
+    public List<Order> findByCustomer(String customerId) {
+        if (customerId == null || customerId.isBlank()) {
+            throw new InvalidCustomerException("Customer id must not be blank");
+        }
+        return orders.values().stream()
+                .filter(order -> order.getCustomer().getId().equals(customerId))
+                .toList();
     }
 }

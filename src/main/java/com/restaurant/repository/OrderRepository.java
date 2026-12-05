@@ -1,5 +1,6 @@
 package com.restaurant.repository;
 
+import com.restaurant.exception.InvalidCustomerException;
 import com.restaurant.exception.InvalidOrderException;
 import com.restaurant.exception.OrderNotFoundException;
 import com.restaurant.order.Order;
@@ -41,4 +42,12 @@ public interface OrderRepository {
      * read-only list.
      */
     List<Order> findAll();
+
+    /**
+     * Returns the orders of one customer in the order they were first saved,
+     * as a read-only list. A customer without orders gets an empty list.
+     *
+     * @throws InvalidCustomerException if the customer id is {@code null} or blank
+     */
+    List<Order> findByCustomer(String customerId);
 }
