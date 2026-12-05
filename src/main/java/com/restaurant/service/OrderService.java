@@ -183,6 +183,17 @@ public class OrderService {
     }
 
     /**
+     * Returns all orders of a customer (open, paid and cancelled) in the order
+     * they were created, as a read-only list. A customer without orders gets
+     * an empty list.
+     *
+     * @throws InvalidCustomerException if the customer id is {@code null} or blank
+     */
+    public List<Order> getOrdersOf(String customerId) {
+        return orderRepository.findByCustomer(customerId);
+    }
+
+    /**
      * Pays an order with the given payment method and marks it as paid.
      * <p>
      * The status is checked before any money is taken, so a paid or cancelled
