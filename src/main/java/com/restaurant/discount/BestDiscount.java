@@ -1,0 +1,65 @@
+package com.restaurant.discount;
+
+import com.restaurant.common.Money;
+import com.restaurant.exception.InvalidDiscountException;
+import com.restaurant.exception.InvalidOrderException;
+import com.restaurant.order.Order;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+/**
+ * A discount policy made of other policies that gives the customer the
+ * highest of their discounts (<b>Composite</b> pattern).
+ * <p>
+ * A {@code BestDiscount} is itself a {@link DiscountPolicy}, so the order
+ * uses it like any single policy and does not know that several rules are
+ * checked. Because the parts are also policies, a best discount can contain
+ * another best discount.
+ * <p>
+ * Discounts are not added together: only the highest one is applied.
+ */
+public final class BestDiscount implements DiscountPolicy {
+
+    private final List<DiscountPolicy> policies;
+
+    /**
+     * @param policies the policies to compare, at least one
+     * @throws InvalidDiscountException if no policy is given or one of them is {@code null}
+     */
+    public BestDiscount(DiscountPolicy... policies) {
+        if (policies == null || policies.length == 0) {
+            throw new InvalidDiscountException("Best discount needs at least one policy");
+        }
+        for (DiscountPolicy policy : policies) {
+            if (policy == null) {
+                throw new InvalidDiscountException("Best discount policies must not be null");
+            }
+        }
+        this.policies = List.of(policies);
+    }
+
+    /**
+     * Returns the highest discount that one of the policies gives for the order.
+     *
+     * @throws InvalidOrderException if the order is {@code null}
+     */
+    @Override
+    public BigDecimal discountFor(Order order) {
+        if (order == null) {
+            throw new InvalidOrderException("Order must not be null");
+        }
+        BigDecimal best = Money.ZERO;
+        for (DiscountPolicy policy : policies) {
+            best = best.max(Money.round(policy.discountFor(order)));
+        }
+        return best;
+    }
+
+    /**
+     * Returns the policies of this composite in the order they were given, as a read-only list.
+     */
+    public List<DiscountPolicy> getPolicies() {
+        return policies;
+    }
+}
