@@ -15,21 +15,22 @@ mvn test
 |---|---|
 | `MenuItem` (abstract) → `Food`, `Drink`, `Dessert` | Items on the menu, each type with its own price rule |
 | `MenuItemFactory` | Creates the right `MenuItem` subtype and gives it a unique id |
-| `Menu` | The restaurant menu (get the menu, find / add / remove an item) |
+| `Menu` | The restaurant menu (get the menu, find / add / remove an item, mark an item unavailable / available) |
 | `Customer` | The customer who places an order; age is calculated on a given date |
 | `Order` / `OrderLine` | An order and its lines (item + quantity) |
 | `PaymentMethod` → `AbstractPaymentMethod` → `CashPayment`, `CreditCardPayment`, `MealVoucherPayment` | Ways to pay an order, each with its own rules |
 | `CreditCard` | Card with holder, 16-digit number (only exposed masked), expiry month, credit limit and available limit |
 | `MealVoucher` | Prepaid meal voucher with a code, a balance and an expiry date |
-| `DiscountPolicy` → `NoDiscount`, `PercentageDiscount`, `WeekdayCategoryDiscount` | Discount rules that can be applied to an open order |
+| `DiscountPolicy` → `NoDiscount`, `PercentageDiscount`, `WeekdayCategoryDiscount`, `BestDiscount` | Discount rules that can be applied to an open order |
 | `Payment` | Immutable receipt of a payment (order, type, amount, date, change, optional reference) |
 | `Money` | Single place for the 2-decimal, half-up rounding rule |
 | `OrderService` | Entry point for the operations; coordinates the menu, the repositories and the domain objects |
-| `OrderRepository` → `InMemoryOrderRepository` | Stores and finds orders |
+| `OrderRepository` → `InMemoryOrderRepository` | Stores and finds orders (by id or by customer) |
 | `PaymentRepository` → `InMemoryPaymentRepository` | Stores the receipt of each paid order (at most one per order) |
 | `OrderIdGenerator` → `SequentialOrderIdGenerator` | Gives the id of each new order (`O-1`, `O-2`, ...) |
 | `OrderEvent` / `OrderEventType` | Immutable record of something that happened to an order (`ORDER_PAID`, `ORDER_CANCELLED`) |
 | `OrderEventPublisher` / `OrderEventListener` | Sends order events to the subscribed listeners |
+| `SalesReport` | Listener that adds up the paid amounts per day |
 
 **Operations:** get the menu, create an order, add / remove an item, get the order total, pay an order, cancel an order.
 
@@ -43,11 +44,19 @@ mvn test
 | Pay an order | `payOrder(orderId, paymentMethod, paymentDate)` |
 | Cancel an order | `cancelOrder(orderId, cancellationDate)` |
 | Get the receipt of a paid order | `getPaymentFor(orderId)` |
+| Get the orders of a customer | `getOrdersOf(customerId)` |
 
 **Menu item rules:**
 - *Food*: price is the base price; has a preparation time and a vegetarian flag.
 - *Drink*: alcoholic drinks add a 20% special consumption tax.
 - *Dessert*: serving with ice cream adds a fixed 15.00.
+
+**Item availability:**
+- An item can be marked unavailable (for example when the kitchen runs out of it) without removing it from the menu;
+  `markAvailable` brings it back. New items are available.
+- `getAvailableItems()` lists only the items that can be ordered now; `getItems()` still lists the whole menu.
+- `OrderService.addItem` refuses an unavailable item with `ItemUnavailableException` and the order does not change.
+  Items that are already in an order stay there when they become unavailable.
 
 **Order rules:**
 - Adding an item that is already in the order increases its quantity.
@@ -62,7 +71,10 @@ mvn test
   otherwise `InvalidDiscountException`.
 - *Weekday and category*: a percentage of the lines of one menu category on one day of the week
   (for example 20% off desserts on Tuesdays). The day comes from the order date.
-- Applying a new policy replaces the old one; discounts are not combined.
+- *Best discount* (Composite): holds several policies and gives the highest of their discounts, so the customer
+  always gets the best deal. It is itself a `DiscountPolicy`, so the order uses it like any other policy, and a
+  best discount can contain another best discount. At least one policy is needed, otherwise `InvalidDiscountException`.
+- Applying a new policy replaces the old one; discounts are never added together.
 - The discount is never more than the subtotal, so the total cannot be negative.
 - Discounts are rounded to 2 decimals, half up.
 
@@ -155,6 +167,24 @@ service.payOrder("O-1", new CashPayment(new BigDecimal("500")), LocalDate.of(202
   is a new listener class and needs no change in `OrderService` (Open/Closed principle).
 - `OrderEvent` is immutable, so one listener cannot change what the next one receives.
 
+### Sales report
+
+`SalesReport` is an `OrderEventListener` that was added without any change to `OrderService`:
+
+```java
+SalesReport report = new SalesReport();
+events.subscribe(report);
+// ... orders are paid and cancelled through the service ...
+report.getRevenueOn(LocalDate.of(2026, 12, 5));            // money taken on one day
+report.getRevenueBetween(from, to);                         // both days included
+report.getTotalRevenue();
+report.getPaidOrderCount(); report.getCancelledOrderCount();
+```
+
+- Each `ORDER_PAID` event adds its amount to the revenue of the payment date; cancelled orders are only counted.
+- A day without payments has a revenue of `0.00`.
+- A missing date, or a range that starts after it ends, throws `InvalidReportException`.
+
 ## Design patterns
 
 | Pattern | Where | Why |
@@ -162,10 +192,11 @@ service.payOrder("O-1", new CashPayment(new BigDecimal("500")), LocalDate.of(202
 | Template Method | `MenuItem.getPrice()`, `AbstractPaymentMethod.pay()` | Fixed algorithm in the base class; each subclass supplies only its own step (extra charge, charge rule) |
 | Strategy | `PaymentMethod` | Each payment method has its own rules; callers depend only on the interface |
 | Strategy | `DiscountPolicy` | Each discount has its own rule; `Order` depends only on the interface, so a new discount needs no change in `Order` |
+| Composite | `BestDiscount` | A group of policies is used like one policy and gives the highest discount |
 | Null Object | `NoDiscount` | Default policy of a new order, so the total never needs a `null` check |
 | State | `OrderState` → `OpenOrderState`, `PaidOrderState`, `CancelledOrderState` | `Order` delegates to its current state, so allowed operations depend on the status without `if/switch` checks |
 | Factory | `MenuItemFactory` | Creates the right `MenuItem` subtype from a category and assigns ids, so clients depend only on `MenuItem` |
-| Observer | `OrderEventPublisher` (subject), `OrderEventListener` (observer) | `OrderService` publishes paid / cancelled events without knowing who listens |
+| Observer | `OrderEventPublisher` (subject), `OrderEventListener` → `SalesReport` (observers) | `OrderService` publishes paid / cancelled events without knowing who listens |
 | Repository | `OrderRepository`, `PaymentRepository` → in-memory versions | Hides storage behind an interface (DIP, testability) |
 | Dependency Injection | `OrderService` constructor | Collaborators are passed in, so tests and other storage can be plugged in |
 
@@ -185,8 +216,10 @@ RestaurantException
 ├── InvalidDiscountException
 ├── OrderNotFoundException
 ├── ItemNotInOrderException
+├── ItemUnavailableException
 ├── InvalidOrderStateException
 ├── EmptyOrderException
+├── InvalidReportException
 └── PaymentException
     ├── InvalidPaymentException
     ├── InsufficientPaymentException
