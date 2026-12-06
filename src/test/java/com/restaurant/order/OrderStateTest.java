@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import static com.restaurant.TestData.ayse;
+import static com.restaurant.TestData.burger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -23,8 +25,8 @@ class OrderStateTest {
 
     private static final LocalDate ORDER_DATE = LocalDate.of(2026, 11, 29);
 
-    private final Customer customer = new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10));
-    private final MenuItem burger = new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false);
+    private final Customer customer = ayse();
+    private final MenuItem burger = burger();
     private final MenuItem pizza = new Food("F-2", "Pizza", new BigDecimal("220.00"), 20, true);
 
     private Order order;

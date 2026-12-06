@@ -6,8 +6,6 @@ import com.restaurant.exception.InsufficientPaymentException;
 import com.restaurant.exception.InvalidPaymentException;
 import com.restaurant.exception.PaymentNotAllowedException;
 import com.restaurant.exception.VoucherExpiredException;
-import com.restaurant.menu.Drink;
-import com.restaurant.menu.Food;
 import com.restaurant.order.Order;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +13,10 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import static com.restaurant.TestData.ayse;
+import static com.restaurant.TestData.beer;
+import static com.restaurant.TestData.burger;
+import static com.restaurant.TestData.cola;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -29,9 +31,9 @@ class MealVoucherPaymentTest {
     @BeforeEach
     void setUp() {
         voucher = new MealVoucher("MV-100", new BigDecimal("500"), LocalDate.of(2026, 12, 31));
-        customer = new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10));
+        customer = ayse();
         order = new Order("O-1", customer, DATE);
-        order.addItem(new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false), 2); // 360.00
+        order.addItem(burger(), 2); // 360.00
     }
 
     @Test
@@ -61,7 +63,7 @@ class MealVoucherPaymentTest {
 
     @Test
     void orderWithNonAlcoholicDrinkCanBePaid() {
-        order.addItem(new Drink("D-1", "Cola", new BigDecimal("40.00"), 330, false), 1);
+        order.addItem(cola(), 1);
         Payment payment = new MealVoucherPayment(voucher).pay(order, DATE);
         assertEquals(new BigDecimal("400.00"), payment.getAmount());
     }
@@ -81,14 +83,14 @@ class MealVoucherPaymentTest {
 
     @Test
     void orderWithAlcoholThrowsPaymentNotAllowedException() {
-        order.addItem(new Drink("D-2", "Beer", new BigDecimal("100.00"), 500, true), 1);
+        order.addItem(beer(), 1);
         MealVoucherPayment payment = new MealVoucherPayment(voucher);
         assertThrows(PaymentNotAllowedException.class, () -> payment.pay(order, DATE));
     }
 
     @Test
     void refusedAlcoholOrderDoesNotTouchBalance() {
-        order.addItem(new Drink("D-2", "Beer", new BigDecimal("100.00"), 500, true), 1);
+        order.addItem(beer(), 1);
         MealVoucherPayment payment = new MealVoucherPayment(voucher);
         assertThrows(PaymentNotAllowedException.class, () -> payment.pay(order, DATE));
         assertEquals(new BigDecimal("500.00"), voucher.getBalance());

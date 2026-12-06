@@ -10,9 +10,6 @@ import com.restaurant.exception.InvalidPaymentException;
 import com.restaurant.exception.OrderNotFoundException;
 import com.restaurant.exception.PaymentNotAllowedException;
 import com.restaurant.exception.VoucherExpiredException;
-import com.restaurant.menu.Dessert;
-import com.restaurant.menu.Drink;
-import com.restaurant.menu.Food;
 import com.restaurant.menu.Menu;
 import com.restaurant.order.Order;
 import com.restaurant.order.OrderStatus;
@@ -31,6 +28,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 
+import static com.restaurant.TestData.ayse;
+import static com.restaurant.TestData.baklava;
+import static com.restaurant.TestData.beer;
+import static com.restaurant.TestData.burger;
+import static com.restaurant.TestData.menuOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -43,7 +45,7 @@ class OrderServicePaymentFailureTest {
     private static final LocalDate DATE = LocalDate.of(2026, 12, 4);
 
     private final OrderRepository repository = new InMemoryOrderRepository();
-    private final Customer customer = new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10));
+    private final Customer customer = ayse();
 
     private Menu menu;
     private OrderService service;
@@ -51,9 +53,7 @@ class OrderServicePaymentFailureTest {
 
     @BeforeEach
     void setUp() {
-        menu = new Menu();
-        menu.addItem(new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false));
-        menu.addItem(new Dessert("S-1", "Baklava", new BigDecimal("90.00"), false));
+        menu = menuOf(burger(), baklava());
         service = new OrderService(menu, repository, new SequentialOrderIdGenerator());
         order = service.createOrder(customer, DATE);
         service.addItem(order.getId(), "F-1", 2); // 360.00
@@ -113,7 +113,7 @@ class OrderServicePaymentFailureTest {
 
     @Test
     void voucherCannotPayForAlcoholAndOrderStaysOpen() {
-        menu.addItem(new Drink("D-2", "Beer", new BigDecimal("100.00"), 500, true));
+        menu.addItem(beer());
         service.addItem(order.getId(), "D-2", 1);
         MealVoucher voucher = new MealVoucher("MV-1", new BigDecimal("1000"), LocalDate.of(2027, 1, 31));
         assertThrows(PaymentNotAllowedException.class,

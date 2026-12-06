@@ -3,13 +3,13 @@ package com.restaurant.discount;
 import com.restaurant.common.Money;
 import com.restaurant.customer.Customer;
 import com.restaurant.exception.InvalidOrderException;
-import com.restaurant.menu.Food;
 import com.restaurant.order.Order;
 import org.junit.jupiter.api.Test;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import static com.restaurant.TestData.ayse;
+import static com.restaurant.TestData.burger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -18,7 +18,7 @@ class NoDiscountTest {
     private static final LocalDate DATE = LocalDate.of(2026, 12, 2);
 
     private Order newOrder() {
-        Customer customer = new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10));
+        Customer customer = ayse();
         return new Order("O-1", customer, DATE);
     }
 
@@ -30,7 +30,7 @@ class NoDiscountTest {
     @Test
     void discountForOrderWithItemsIsZero() {
         Order order = newOrder();
-        order.addItem(new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false), 2);
+        order.addItem(burger(), 2);
         assertEquals(Money.ZERO, NoDiscount.INSTANCE.discountFor(order));
     }
 

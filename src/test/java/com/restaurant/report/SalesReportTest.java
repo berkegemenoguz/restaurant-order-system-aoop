@@ -7,7 +7,6 @@ import com.restaurant.event.OrderEventPublisher;
 import com.restaurant.event.OrderEventType;
 import com.restaurant.exception.InsufficientPaymentException;
 import com.restaurant.exception.InvalidReportException;
-import com.restaurant.menu.Food;
 import com.restaurant.menu.Menu;
 import com.restaurant.order.Order;
 import com.restaurant.order.SequentialOrderIdGenerator;
@@ -21,6 +20,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import static com.restaurant.TestData.ayse;
+import static com.restaurant.TestData.burger;
+import static com.restaurant.TestData.menuOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -104,13 +106,12 @@ class SalesReportTest {
 
     @Test
     void reportCollectsSalesFromOrderServiceThroughThePublisher() {
-        Menu menu = new Menu();
-        menu.addItem(new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false));
+        Menu menu = menuOf(burger());
         OrderEventPublisher publisher = new OrderEventPublisher();
         publisher.subscribe(report);
         OrderService service = new OrderService(menu, new InMemoryOrderRepository(),
                 new SequentialOrderIdGenerator(), publisher);
-        Customer customer = new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10));
+        Customer customer = ayse();
 
         Order first = service.createOrder(customer, DEC_4);
         service.addItem(first.getId(), "F-1", 2);

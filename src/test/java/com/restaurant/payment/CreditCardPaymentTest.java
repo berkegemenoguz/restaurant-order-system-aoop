@@ -15,6 +15,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 
+import static com.restaurant.TestData.ayse;
+import static com.restaurant.TestData.burger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -30,9 +32,9 @@ class CreditCardPaymentTest {
     @BeforeEach
     void setUp() {
         card = new CreditCard("Ayse Yilmaz", "4111222233334444", YearMonth.of(2027, 3), new BigDecimal("1000"));
-        Customer customer = new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10));
+        Customer customer = ayse();
         order = new Order("O-1", customer, DATE);
-        order.addItem(new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false), 2); // 360.00
+        order.addItem(burger(), 2); // 360.00
     }
 
     @Test

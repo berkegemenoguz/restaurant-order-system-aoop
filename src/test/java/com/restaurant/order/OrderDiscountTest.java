@@ -1,14 +1,11 @@
 package com.restaurant.order;
 
-import com.restaurant.customer.Customer;
 import com.restaurant.discount.DiscountPolicy;
 import com.restaurant.discount.NoDiscount;
 import com.restaurant.discount.PercentageDiscount;
 import com.restaurant.discount.WeekdayCategoryDiscount;
 import com.restaurant.exception.InvalidDiscountException;
 import com.restaurant.exception.InvalidOrderStateException;
-import com.restaurant.menu.Dessert;
-import com.restaurant.menu.Food;
 import com.restaurant.menu.MenuCategory;
 import com.restaurant.menu.MenuItem;
 import com.restaurant.payment.CashPayment;
@@ -20,6 +17,9 @@ import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 
+import static com.restaurant.TestData.ayse;
+import static com.restaurant.TestData.baklava;
+import static com.restaurant.TestData.burger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -28,14 +28,14 @@ class OrderDiscountTest {
     /** A Tuesday. */
     private static final LocalDate ORDER_DATE = LocalDate.of(2026, 12, 1);
 
-    private final MenuItem burger = new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false);
-    private final MenuItem baklava = new Dessert("S-1", "Baklava", new BigDecimal("90.00"), false);
+    private final MenuItem burger = burger();
+    private final MenuItem baklava = baklava();
 
     private Order order;
 
     @BeforeEach
     void setUp() {
-        order = new Order("O-1", new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10)), ORDER_DATE);
+        order = new Order("O-1", ayse(), ORDER_DATE);
         order.addItem(burger, 2);  // 360.00
         order.addItem(baklava, 1); //  90.00
     }

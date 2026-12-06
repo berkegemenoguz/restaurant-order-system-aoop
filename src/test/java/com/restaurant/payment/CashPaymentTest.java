@@ -5,7 +5,6 @@ import com.restaurant.exception.EmptyOrderException;
 import com.restaurant.exception.InsufficientPaymentException;
 import com.restaurant.exception.InvalidPaymentException;
 import com.restaurant.exception.PaymentException;
-import com.restaurant.menu.Food;
 import com.restaurant.order.Order;
 import com.restaurant.order.OrderStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import static com.restaurant.TestData.ayse;
+import static com.restaurant.TestData.burger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -26,9 +27,9 @@ class CashPaymentTest {
 
     @BeforeEach
     void setUp() {
-        Customer customer = new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10));
+        Customer customer = ayse();
         order = new Order("O-1", customer, DATE);
-        order.addItem(new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false), 2); // 360.00
+        order.addItem(burger(), 2); // 360.00
     }
 
     @Test

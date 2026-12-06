@@ -10,9 +10,6 @@ import com.restaurant.exception.InvalidQuantityException;
 import com.restaurant.exception.ItemNotInOrderException;
 import com.restaurant.exception.MenuItemNotFoundException;
 import com.restaurant.exception.OrderNotFoundException;
-import com.restaurant.menu.Dessert;
-import com.restaurant.menu.Drink;
-import com.restaurant.menu.Food;
 import com.restaurant.menu.Menu;
 import com.restaurant.menu.MenuItem;
 import com.restaurant.order.Order;
@@ -28,6 +25,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+import static com.restaurant.TestData.ayse;
+import static com.restaurant.TestData.baklava;
+import static com.restaurant.TestData.beer;
+import static com.restaurant.TestData.burger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -41,9 +42,9 @@ class OrderServiceTest {
     private final OrderRepository repository = new InMemoryOrderRepository();
     private final OrderIdGenerator idGenerator = new SequentialOrderIdGenerator();
 
-    private final MenuItem burger = new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false);
-    private final MenuItem baklava = new Dessert("S-1", "Baklava", new BigDecimal("90.00"), false);
-    private final Customer customer = new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10));
+    private final MenuItem burger = burger();
+    private final MenuItem baklava = baklava();
+    private final Customer customer = ayse();
 
     private OrderService service;
 
@@ -204,7 +205,7 @@ class OrderServiceTest {
 
     @Test
     void addAlcoholForMinorThrowsAgeRestrictionException() {
-        menu.addItem(new Drink("D-2", "Beer", new BigDecimal("100.00"), 500, true));
+        menu.addItem(beer());
         Customer minor = new Customer("C-2", "Can", LocalDate.of(2012, 5, 1));
         Order order = service.createOrder(minor, DATE);
         assertThrows(AgeRestrictionException.class, () -> service.addItem(order.getId(), "D-2", 1));

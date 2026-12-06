@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.util.List;
 
+import static com.restaurant.TestData.ayse;
+import static com.restaurant.TestData.mehmet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -21,7 +23,7 @@ class InMemoryOrderRepositoryTest {
 
     private static final LocalDate DATE = LocalDate.of(2026, 12, 3);
 
-    private final Customer customer = new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10));
+    private final Customer customer = ayse();
 
     private OrderRepository repository;
 
@@ -113,7 +115,7 @@ class InMemoryOrderRepositoryTest {
 
     @Test
     void findByCustomerReturnsOnlyOrdersOfThatCustomer() {
-        Customer other = new Customer("C-2", "Mehmet", LocalDate.of(1990, 1, 1));
+        Customer other = mehmet();
         Order first = order("O-1");
         Order foreign = new Order("O-2", other, DATE);
         Order second = order("O-3");

@@ -3,8 +3,6 @@ package com.restaurant.service;
 import com.restaurant.customer.Customer;
 import com.restaurant.exception.ItemUnavailableException;
 import com.restaurant.exception.MenuItemNotFoundException;
-import com.restaurant.menu.Dessert;
-import com.restaurant.menu.Food;
 import com.restaurant.menu.Menu;
 import com.restaurant.order.Order;
 import com.restaurant.order.SequentialOrderIdGenerator;
@@ -16,6 +14,10 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import static com.restaurant.TestData.ayse;
+import static com.restaurant.TestData.baklava;
+import static com.restaurant.TestData.burger;
+import static com.restaurant.TestData.menuOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -25,7 +27,7 @@ class OrderServiceAvailabilityTest {
     private static final LocalDate DATE = LocalDate.of(2026, 12, 5);
 
     private final OrderRepository repository = new InMemoryOrderRepository();
-    private final Customer customer = new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10));
+    private final Customer customer = ayse();
 
     private Menu menu;
     private OrderService service;
@@ -33,9 +35,7 @@ class OrderServiceAvailabilityTest {
 
     @BeforeEach
     void setUp() {
-        menu = new Menu();
-        menu.addItem(new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false));
-        menu.addItem(new Dessert("S-1", "Baklava", new BigDecimal("90.00"), false));
+        menu = menuOf(burger(), baklava());
         service = new OrderService(menu, repository, new SequentialOrderIdGenerator());
         order = service.createOrder(customer, DATE);
     }

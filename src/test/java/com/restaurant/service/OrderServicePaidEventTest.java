@@ -8,7 +8,6 @@ import com.restaurant.event.OrderEventPublisher;
 import com.restaurant.event.OrderEventType;
 import com.restaurant.exception.InsufficientPaymentException;
 import com.restaurant.exception.InvalidOrderStateException;
-import com.restaurant.menu.Food;
 import com.restaurant.menu.Menu;
 import com.restaurant.order.Order;
 import com.restaurant.order.OrderStatus;
@@ -24,6 +23,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.restaurant.TestData.ayse;
+import static com.restaurant.TestData.burger;
+import static com.restaurant.TestData.menuOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -36,7 +38,7 @@ class OrderServicePaidEventTest {
     private final OrderRepository repository = new InMemoryOrderRepository();
     private final OrderEventPublisher publisher = new OrderEventPublisher();
     private final List<OrderEvent> events = new ArrayList<>();
-    private final Customer customer = new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10));
+    private final Customer customer = ayse();
 
     private Menu menu;
     private OrderService service;
@@ -44,8 +46,7 @@ class OrderServicePaidEventTest {
 
     @BeforeEach
     void setUp() {
-        menu = new Menu();
-        menu.addItem(new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false));
+        menu = menuOf(burger());
         service = new OrderService(menu, repository, new SequentialOrderIdGenerator(), publisher);
         publisher.subscribe(events::add);
         order = service.createOrder(customer, ORDER_DATE);

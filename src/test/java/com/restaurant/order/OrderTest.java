@@ -10,8 +10,6 @@ import com.restaurant.exception.InvalidOrderException;
 import com.restaurant.exception.InvalidQuantityException;
 import com.restaurant.exception.ItemNotInOrderException;
 import com.restaurant.menu.Dessert;
-import com.restaurant.menu.Drink;
-import com.restaurant.menu.Food;
 import com.restaurant.menu.MenuItem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +17,10 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import static com.restaurant.TestData.ayse;
+import static com.restaurant.TestData.beer;
+import static com.restaurant.TestData.burger;
+import static com.restaurant.TestData.cola;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -28,12 +30,12 @@ class OrderTest {
 
     private static final LocalDate ORDER_DATE = LocalDate.of(2026, 11, 28);
 
-    private final Customer adult = new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10));
+    private final Customer adult = ayse();
     private final Customer minor = new Customer("C-2", "Can", LocalDate.of(2012, 5, 1));
 
-    private final MenuItem burger = new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false);
-    private final MenuItem cola = new Drink("D-1", "Cola", new BigDecimal("40.00"), 330, false);
-    private final MenuItem beer = new Drink("D-2", "Beer", new BigDecimal("100.00"), 500, true);
+    private final MenuItem burger = burger();
+    private final MenuItem cola = cola();
+    private final MenuItem beer = beer();
     private final MenuItem baklava = new Dessert("S-1", "Baklava", new BigDecimal("90.00"), true);
 
     private Order order;

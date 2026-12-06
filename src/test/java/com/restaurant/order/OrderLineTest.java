@@ -2,18 +2,18 @@ package com.restaurant.order;
 
 import com.restaurant.exception.InvalidMenuItemException;
 import com.restaurant.exception.InvalidQuantityException;
-import com.restaurant.menu.Food;
 import com.restaurant.menu.MenuItem;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 
+import static com.restaurant.TestData.burger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class OrderLineTest {
 
-    private final MenuItem burger = new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false);
+    private final MenuItem burger = burger();
 
     @Test
     void lineTotalIsUnitPriceTimesQuantity() {

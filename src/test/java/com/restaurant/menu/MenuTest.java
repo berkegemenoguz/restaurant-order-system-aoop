@@ -9,6 +9,9 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.List;
 
+import static com.restaurant.TestData.baklava;
+import static com.restaurant.TestData.burger;
+import static com.restaurant.TestData.cola;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -25,9 +28,9 @@ class MenuTest {
     @BeforeEach
     void setUp() {
         menu = new Menu();
-        burger = new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false);
-        cola = new Drink("D-1", "Cola", new BigDecimal("40.00"), 330, false);
-        baklava = new Dessert("S-1", "Baklava", new BigDecimal("90.00"), false);
+        burger = burger();
+        cola = cola();
+        baklava = baklava();
     }
 
     @Test

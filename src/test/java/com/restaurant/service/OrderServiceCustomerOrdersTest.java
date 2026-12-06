@@ -2,7 +2,6 @@ package com.restaurant.service;
 
 import com.restaurant.customer.Customer;
 import com.restaurant.exception.InvalidCustomerException;
-import com.restaurant.menu.Food;
 import com.restaurant.menu.Menu;
 import com.restaurant.order.Order;
 import com.restaurant.order.OrderStatus;
@@ -16,6 +15,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+import static com.restaurant.TestData.ayse;
+import static com.restaurant.TestData.burger;
+import static com.restaurant.TestData.mehmet;
+import static com.restaurant.TestData.menuOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -24,15 +27,14 @@ class OrderServiceCustomerOrdersTest {
 
     private static final LocalDate DATE = LocalDate.of(2026, 12, 5);
 
-    private final Customer ayse = new Customer("C-1", "Ayse", LocalDate.of(1995, 3, 10));
-    private final Customer mehmet = new Customer("C-2", "Mehmet", LocalDate.of(1990, 1, 1));
+    private final Customer ayse = ayse();
+    private final Customer mehmet = mehmet();
 
     private OrderService service;
 
     @BeforeEach
     void setUp() {
-        Menu menu = new Menu();
-        menu.addItem(new Food("F-1", "Burger", new BigDecimal("180.00"), 15, false));
+        Menu menu = menuOf(burger());
         service = new OrderService(menu, new InMemoryOrderRepository(), new SequentialOrderIdGenerator());
     }
 
