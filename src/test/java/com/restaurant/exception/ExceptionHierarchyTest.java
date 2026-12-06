@@ -2,20 +2,30 @@ package com.restaurant.exception;
 
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Modifier;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ExceptionHierarchyTest {
 
     @Test
     void baseExceptionIsUnchecked() {
-        assertInstanceOf(RuntimeException.class, new RestaurantException("x"));
+        assertTrue(RuntimeException.class.isAssignableFrom(RestaurantException.class));
+    }
+
+    @Test
+    void baseExceptionsAreAbstract() {
+        assertTrue(Modifier.isAbstract(RestaurantException.class.getModifiers()));
+        assertTrue(Modifier.isAbstract(PaymentException.class.getModifiers()));
     }
 
     @Test
     void baseExceptionKeepsMessageAndCause() {
         IllegalStateException cause = new IllegalStateException("root");
-        RestaurantException ex = new RestaurantException("failed", cause);
+        RestaurantException ex = new RestaurantException("failed", cause) {
+        };
         assertEquals("failed", ex.getMessage());
         assertEquals(cause, ex.getCause());
     }
@@ -32,7 +42,7 @@ class ExceptionHierarchyTest {
         assertInstanceOf(RestaurantException.class, new InvalidReportException("m"));
         assertInstanceOf(RestaurantException.class, new InvalidOrderStateException("m"));
         assertInstanceOf(RestaurantException.class, new EmptyOrderException("m"));
-        assertInstanceOf(RestaurantException.class, new PaymentException("m"));
+        assertTrue(RestaurantException.class.isAssignableFrom(PaymentException.class));
         assertInstanceOf(RestaurantException.class, new InvalidCustomerException("m"));
         assertInstanceOf(RestaurantException.class, new InvalidOrderException("m"));
         assertInstanceOf(RestaurantException.class, new AgeRestrictionException("m"));

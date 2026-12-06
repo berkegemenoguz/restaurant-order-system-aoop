@@ -6,14 +6,18 @@ package com.restaurant.exception;
  * Every business rule violation in this project is reported with a subclass of
  * this exception. It is unchecked because the caller cannot usually recover from
  * a broken business rule at the call site; the message explains what went wrong.
+ * <p>
+ * The class is abstract: callers may catch it to handle every domain error at
+ * once, but the code always throws a specific subclass, so the type alone
+ * already tells which rule was broken.
  */
-public class RestaurantException extends RuntimeException {
+public abstract class RestaurantException extends RuntimeException {
 
-    public RestaurantException(String message) {
+    protected RestaurantException(String message) {
         super(message);
     }
 
-    public RestaurantException(String message, Throwable cause) {
+    protected RestaurantException(String message, Throwable cause) {
         super(message, cause);
     }
 }

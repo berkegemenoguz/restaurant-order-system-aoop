@@ -202,10 +202,13 @@ report.getPaidOrderCount(); report.getCancelledOrderCount();
 
 ## Exception hierarchy
 
-All exceptions are **unchecked** and extend `RestaurantException`.
+All exceptions are **unchecked** and extend `RestaurantException`. The two base
+exceptions are **abstract**: callers can catch them, but the code always throws a
+specific one. `EveryExceptionIsThrownTest` breaks each rule once and fails if a
+concrete exception has no test that throws it.
 
 ```
-RestaurantException
+RestaurantException (abstract)
 ├── MenuItemNotFoundException
 ├── DuplicateMenuItemException
 ├── InvalidMenuItemException
@@ -220,7 +223,7 @@ RestaurantException
 ├── InvalidOrderStateException
 ├── EmptyOrderException
 ├── InvalidReportException
-└── PaymentException
+└── PaymentException (abstract)
     ├── InvalidPaymentException
     ├── InsufficientPaymentException
     ├── CardExpiredException
