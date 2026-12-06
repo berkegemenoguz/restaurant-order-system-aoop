@@ -92,8 +92,8 @@ class MenuItemTest {
     @Test
     void itemIsNotEqualToNullOrAnotherType() {
         Food burger = new Food("F-1", "Burger", PRICE, 10, false);
-        assertNotEquals(null, burger);
-        assertNotEquals("F-1", burger);
+        assertFalse(burger.equals(null));
+        assertFalse(burger.equals("F-1"));
     }
 
     @Test

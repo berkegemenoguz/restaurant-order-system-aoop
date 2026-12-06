@@ -88,4 +88,25 @@ class CustomerTest {
         assertEquals("Ayse", customer.getName());
         assertEquals(BIRTH_DATE, customer.getBirthDate());
     }
+
+    @Test
+    void nullIdThrowsInvalidCustomerException() {
+        assertThrows(InvalidCustomerException.class, () -> new Customer(null, "Ayse", BIRTH_DATE));
+    }
+
+    @Test
+    void nullNameThrowsInvalidCustomerException() {
+        assertThrows(InvalidCustomerException.class, () -> new Customer("C-1", null, BIRTH_DATE));
+    }
+
+    @Test
+    void customerIsNotEqualToNullOrAnotherType() {
+        assertFalse(customer.equals(null));
+        assertFalse(customer.equals("C-1"));
+    }
+
+    @Test
+    void customersWithSameIdHaveSameHashCode() {
+        assertEquals(customer.hashCode(), new Customer("C-1", "Other", LocalDate.of(1990, 1, 1)).hashCode());
+    }
 }

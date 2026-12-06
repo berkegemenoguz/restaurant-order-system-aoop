@@ -1,5 +1,7 @@
 # Restaurant Ordering – Advanced OOP Final Project
 
+[![CI](https://github.com/berkegemenoguz/restaurant-order-system-aoop/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/berkegemenoguz/restaurant-order-system-aoop/actions/workflows/ci.yml)
+
 A small restaurant ordering domain written in **Java 17** with **JUnit 5**.
 There is no `main` method, no UI and no console output: the unit tests are the only way the code runs.
 
@@ -11,6 +13,25 @@ mvn test
 
 [docs/test-matrix.md](docs/test-matrix.md) lists, for every public method, one test
 where it works and one where it fails.
+
+Every push to `main` runs `mvn -B test` on GitHub Actions (Java 17); the badge
+above shows the result of the last run.
+
+### Coverage
+
+`mvn test` also writes a JaCoCo coverage report to `target/site/jacoco/index.html`.
+The CI run uploads the same report as the `jacoco-report` artifact.
+
+| Counter | Covered |
+|---|---|
+| Instructions | 100% (2797 / 2797) |
+| Lines | 100% (668 / 668) |
+| Methods | 100% (244 / 244) |
+| Branches | 99.6% (279 / 280) |
+
+606 tests in 40 test classes. The one branch that is not covered is the
+"neither paid nor cancelled" case in `SalesReport.onOrderEvent`: `OrderEventType`
+has only these two values, so no test can create a third kind of event.
 
 ## Domain
 
