@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -73,5 +74,54 @@ class MenuItemTest {
     void priceIsRoundedToTwoDecimals() {
         MenuItem item = new Food("F1", "Burger", new BigDecimal("10.005"), 10, false);
         assertEquals(new BigDecimal("10.01"), item.getPrice());
+    }
+
+    @Test
+    void nullNameThrowsInvalidMenuItemException() {
+        InvalidMenuItemException e = assertThrows(InvalidMenuItemException.class,
+                () -> new Food("F-1", null, PRICE, 10, false));
+        assertEquals("Menu item name must not be blank", e.getMessage());
+    }
+
+    @Test
+    void itemIsEqualToItself() {
+        Food burger = new Food("F-1", "Burger", PRICE, 10, false);
+        assertEquals(burger, burger);
+    }
+
+    @Test
+    void itemIsNotEqualToNullOrAnotherType() {
+        Food burger = new Food("F-1", "Burger", PRICE, 10, false);
+        assertNotEquals(null, burger);
+        assertNotEquals("F-1", burger);
+    }
+
+    @Test
+    void itemsWithSameIdHaveSameHashCode() {
+        Food first = new Food("F-1", "Burger", PRICE, 10, false);
+        Food second = new Food("F-1", "Cheeseburger", new BigDecimal("120.00"), 12, true);
+        assertEquals(first.hashCode(), second.hashCode());
+    }
+
+    @Test
+    void itemsOfDifferentTypesWithSameIdAreEqual() {
+        assertEquals(new Food("X-1", "Burger", PRICE, 10, false),
+                new Dessert("X-1", "Baklava", PRICE, false));
+    }
+
+    @Test
+    void toStringShowsCategoryIdNameAndPrice() {
+        assertEquals("FOOD[F-1, Burger, 100.00]", new Food("F-1", "Burger", PRICE, 10, false).toString());
+    }
+
+    @Test
+    void foodIsNotAgeRestricted() {
+        assertFalse(new Food("F-1", "Burger", PRICE, 10, false).isAgeRestricted());
+    }
+
+    @Test
+    void basePriceIsKeptAsGiven() {
+        assertEquals(new BigDecimal("99.999"), new Food("F-1", "Burger", new BigDecimal("99.999"), 10, false)
+                .getBasePrice());
     }
 }

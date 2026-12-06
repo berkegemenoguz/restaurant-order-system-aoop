@@ -111,4 +111,61 @@ class MenuTest {
         menu.addItem(baklava);
         assertEquals(List.of(cola), menu.getItemsByCategory(MenuCategory.DRINK));
     }
+
+    @Test
+    void duplicateMessageContainsTheId() {
+        menu.addItem(burger);
+        DuplicateMenuItemException e = assertThrows(DuplicateMenuItemException.class,
+                () -> menu.addItem(burger));
+        assertEquals("Menu already contains an item with id F-1", e.getMessage());
+    }
+
+    @Test
+    void rejectedDuplicateDoesNotReplaceTheItem() {
+        menu.addItem(burger);
+        MenuItem other = new Food("F-1", "Pizza", new BigDecimal("150.00"), 20, true);
+        assertThrows(DuplicateMenuItemException.class, () -> menu.addItem(other));
+        assertEquals("Burger", menu.findById("F-1").getName());
+    }
+
+    @Test
+    void findByNullIdThrowsMenuItemNotFoundException() {
+        assertThrows(MenuItemNotFoundException.class, () -> menu.findById(null));
+    }
+
+    @Test
+    void removedItemCannotBeRemovedAgain() {
+        menu.addItem(burger);
+        menu.removeItem("F-1");
+        assertThrows(MenuItemNotFoundException.class, () -> menu.removeItem("F-1"));
+    }
+
+    @Test
+    void containsReturnsFalseForUnknownOrRemovedItem() {
+        menu.addItem(burger);
+        menu.removeItem("F-1");
+        assertFalse(menu.contains("F-1"));
+        assertFalse(menu.contains("X-99"));
+    }
+
+    @Test
+    void getItemsByCategoryReturnsEmptyListWhenCategoryHasNoItems() {
+        menu.addItem(burger);
+        assertTrue(menu.getItemsByCategory(MenuCategory.DESSERT).isEmpty());
+    }
+
+    @Test
+    void getItemsByCategoryReturnsReadOnlyList() {
+        menu.addItem(burger);
+        List<MenuItem> foods = menu.getItemsByCategory(MenuCategory.FOOD);
+        assertThrows(UnsupportedOperationException.class, () -> foods.add(cola));
+    }
+
+    @Test
+    void itemCanBeAddedAgainAfterItWasRemoved() {
+        menu.addItem(burger);
+        menu.removeItem("F-1");
+        menu.addItem(burger);
+        assertEquals(List.of(burger), menu.getItems());
+    }
 }

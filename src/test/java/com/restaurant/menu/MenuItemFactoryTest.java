@@ -95,4 +95,49 @@ class MenuItemFactoryTest {
     void createDessertKeepsIceCreamOption() {
         assertTrue(factory.createDessert("Baklava", PRICE, true).isWithIceCream());
     }
+
+    @Test
+    void idsAreCountedSeparatelyForEachCategory() {
+        assertEquals("F-1", factory.create(MenuCategory.FOOD, "Burger", PRICE).getId());
+        assertEquals("D-1", factory.create(MenuCategory.DRINK, "Cola", PRICE).getId());
+        assertEquals("F-2", factory.create(MenuCategory.FOOD, "Pizza", PRICE).getId());
+        assertEquals("S-1", factory.create(MenuCategory.DESSERT, "Baklava", PRICE).getId());
+    }
+
+    @Test
+    void eachFactoryStartsCountingFromOne() {
+        factory.create(MenuCategory.FOOD, "Burger", PRICE);
+        assertEquals("F-1", new MenuItemFactory().create(MenuCategory.FOOD, "Pizza", PRICE).getId());
+    }
+
+    @Test
+    void failedCreateDoesNotUseUpAnId() {
+        assertThrows(InvalidMenuItemException.class, () -> factory.create(MenuCategory.FOOD, " ", PRICE));
+        assertEquals("F-1", factory.create(MenuCategory.FOOD, "Burger", PRICE).getId());
+    }
+
+    @Test
+    void createFoodWithZeroPreparationTimeThrowsInvalidMenuItemException() {
+        assertThrows(InvalidMenuItemException.class, () -> factory.createFood("Burger", PRICE, 0, false));
+    }
+
+    @Test
+    void createDrinkWithZeroVolumeThrowsInvalidMenuItemException() {
+        assertThrows(InvalidMenuItemException.class, () -> factory.createDrink("Cola", PRICE, 0, false));
+    }
+
+    @Test
+    void createDessertWithBlankNameThrowsInvalidMenuItemException() {
+        assertThrows(InvalidMenuItemException.class, () -> factory.createDessert("", PRICE, true));
+    }
+
+    @Test
+    void createWithNullPriceThrowsInvalidMenuItemException() {
+        assertThrows(InvalidMenuItemException.class, () -> factory.create(MenuCategory.DRINK, "Cola", null));
+    }
+
+    @Test
+    void createdAlcoholicDrinkIsAgeRestricted() {
+        assertTrue(factory.createDrink("Beer", PRICE, 500, true).isAgeRestricted());
+    }
 }

@@ -13,6 +13,9 @@ import java.util.Map;
  * gives every new item a unique id with a category prefix
  * ({@code F-1}, {@code D-1}, {@code S-1}, ...). Client code only depends on
  * the {@link MenuItem} abstraction and the {@link MenuCategory} it asks for.
+ * <p>
+ * An id is only used up when the item is really created: if the item data is
+ * invalid, the next item of that category still gets the next free number.
  */
 public class MenuItemFactory {
 
@@ -46,26 +49,32 @@ public class MenuItemFactory {
      * Creates a food with a new id.
      */
     public Food createFood(String name, BigDecimal price, int preparationMinutes, boolean vegetarian) {
-        return new Food(nextId(MenuCategory.FOOD), name, price, preparationMinutes, vegetarian);
+        return register(new Food(nextId(MenuCategory.FOOD), name, price, preparationMinutes, vegetarian));
     }
 
     /**
      * Creates a drink with a new id.
      */
     public Drink createDrink(String name, BigDecimal price, int volumeMl, boolean alcoholic) {
-        return new Drink(nextId(MenuCategory.DRINK), name, price, volumeMl, alcoholic);
+        return register(new Drink(nextId(MenuCategory.DRINK), name, price, volumeMl, alcoholic));
     }
 
     /**
      * Creates a dessert with a new id.
      */
     public Dessert createDessert(String name, BigDecimal price, boolean withIceCream) {
-        return new Dessert(nextId(MenuCategory.DESSERT), name, price, withIceCream);
+        return register(new Dessert(nextId(MenuCategory.DESSERT), name, price, withIceCream));
     }
 
+    /** Returns the id the next item of the category will get, without using it up. */
     private String nextId(MenuCategory category) {
-        int next = counters.merge(category, 1, Integer::sum);
-        return prefixOf(category) + "-" + next;
+        return prefixOf(category) + "-" + (counters.getOrDefault(category, 0) + 1);
+    }
+
+    /** Uses up the id of an item that was created successfully. */
+    private <T extends MenuItem> T register(T item) {
+        counters.merge(item.getCategory(), 1, Integer::sum);
+        return item;
     }
 
     private static String prefixOf(MenuCategory category) {
