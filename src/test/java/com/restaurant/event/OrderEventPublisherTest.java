@@ -94,18 +94,18 @@ class OrderEventPublisherTest {
     // --- failure ---
 
     @Test
-    void nullListenerCannotSubscribe() {
+    void subscribingNullListenerThrowsNullPointerException() {
         NullPointerException e = assertThrows(NullPointerException.class, () -> publisher.subscribe(null));
         assertEquals("Listener must not be null", e.getMessage());
     }
 
     @Test
-    void nullListenerCannotUnsubscribe() {
+    void unsubscribingNullListenerThrowsNullPointerException() {
         assertThrows(NullPointerException.class, () -> publisher.unsubscribe(null));
     }
 
     @Test
-    void nullEventCannotBePublished() {
+    void publishingNullEventThrowsNullPointerException() {
         publisher.subscribe(recorder);
         NullPointerException e = assertThrows(NullPointerException.class, () -> publisher.publish(null));
         assertEquals("Event must not be null", e.getMessage());

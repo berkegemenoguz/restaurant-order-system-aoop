@@ -51,9 +51,7 @@ public final class WeekdayCategoryDiscount implements DiscountPolicy {
      */
     @Override
     public BigDecimal discountFor(Order order) {
-        if (order == null) {
-            throw new InvalidOrderException("Order must not be null");
-        }
+        PolicyChecks.requireOrder(order);
         if (!appliesOn(order)) {
             return Money.ZERO;
         }

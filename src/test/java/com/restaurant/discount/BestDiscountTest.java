@@ -109,25 +109,25 @@ class BestDiscountTest {
     // --- failure ---
 
     @Test
-    void atLeastOnePolicyIsNeeded() {
+    void noPoliciesThrowsInvalidDiscountException() {
         InvalidDiscountException e = assertThrows(InvalidDiscountException.class, BestDiscount::new);
         assertEquals("Best discount needs at least one policy", e.getMessage());
     }
 
     @Test
-    void nullPolicyArrayIsRejected() {
+    void nullPolicyArrayThrowsInvalidDiscountException() {
         assertThrows(InvalidDiscountException.class, () -> new BestDiscount((DiscountPolicy[]) null));
     }
 
     @Test
-    void nullPolicyIsRejected() {
+    void nullPolicyThrowsInvalidDiscountException() {
         InvalidDiscountException e = assertThrows(InvalidDiscountException.class,
                 () -> new BestDiscount(fivePercent, null));
         assertEquals("Best discount policies must not be null", e.getMessage());
     }
 
     @Test
-    void nullOrderIsRejected() {
+    void discountForNullOrderThrowsInvalidOrderException() {
         BestDiscount best = new BestDiscount(fivePercent);
         assertThrows(InvalidOrderException.class, () -> best.discountFor(null));
     }

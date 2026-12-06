@@ -46,9 +46,7 @@ public final class BestDiscount implements DiscountPolicy {
      */
     @Override
     public BigDecimal discountFor(Order order) {
-        if (order == null) {
-            throw new InvalidOrderException("Order must not be null");
-        }
+        PolicyChecks.requireOrder(order);
         BigDecimal best = Money.ZERO;
         for (DiscountPolicy policy : policies) {
             best = best.max(Money.round(policy.discountFor(order)));

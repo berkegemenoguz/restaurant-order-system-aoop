@@ -80,18 +80,18 @@ class OrderServiceCancelTest {
     // --- failure ---
 
     @Test
-    void unknownOrderCannotBeCancelled() {
+    void cancellingUnknownOrderThrowsOrderNotFoundException() {
         assertThrows(OrderNotFoundException.class, () -> service.cancelOrder("O-99", DATE));
     }
 
     @Test
-    void cancellationDateMustNotBeNull() {
+    void nullCancellationDateThrowsInvalidOrderException() {
         assertThrows(InvalidOrderException.class, () -> service.cancelOrder(order.getId(), null));
         assertEquals(OrderStatus.OPEN, repository.findById(order.getId()).getStatus());
     }
 
     @Test
-    void cancellationDateCannotBeBeforeOrderDate() {
+    void cancellationDateBeforeOrderDateThrowsInvalidOrderException() {
         InvalidOrderException e = assertThrows(InvalidOrderException.class,
                 () -> service.cancelOrder(order.getId(), DATE.minusDays(1)));
         assertEquals("Order O-1 cannot be cancelled on 2026-12-03 because it was created on 2026-12-04",
@@ -100,27 +100,27 @@ class OrderServiceCancelTest {
     }
 
     @Test
-    void paidOrderCannotBeCancelled() {
+    void cancellingPaidOrderThrowsInvalidOrderStateException() {
         service.payOrder(order.getId(), new CashPayment(new BigDecimal("200")), DATE);
         assertThrows(InvalidOrderStateException.class, () -> service.cancelOrder(order.getId(), DATE));
         assertEquals(OrderStatus.PAID, repository.findById(order.getId()).getStatus());
     }
 
     @Test
-    void cancelledOrderCannotBeCancelledAgain() {
+    void cancellingCancelledOrderAgainThrowsInvalidOrderStateException() {
         service.cancelOrder(order.getId(), DATE);
         assertThrows(InvalidOrderStateException.class, () -> service.cancelOrder(order.getId(), DATE));
     }
 
     @Test
-    void cancelledOrderCannotBePaid() {
+    void payingCancelledOrderThrowsInvalidOrderStateException() {
         service.cancelOrder(order.getId(), DATE);
         assertThrows(InvalidOrderStateException.class,
                 () -> service.payOrder(order.getId(), new CashPayment(new BigDecimal("200")), DATE));
     }
 
     @Test
-    void itemsCannotBeAddedToCancelledOrder() {
+    void addingItemToCancelledOrderThrowsInvalidOrderStateException() {
         service.cancelOrder(order.getId(), DATE);
         assertThrows(InvalidOrderStateException.class, () -> service.addItem(order.getId(), "F-1", 1));
     }

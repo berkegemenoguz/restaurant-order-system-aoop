@@ -73,7 +73,7 @@ class OrderServiceAvailabilityTest {
     // --- failure ---
 
     @Test
-    void unavailableItemCannotBeAdded() {
+    void addingUnavailableItemThrowsItemUnavailableException() {
         menu.markUnavailable("F-1");
         ItemUnavailableException e = assertThrows(ItemUnavailableException.class,
                 () -> service.addItem(order.getId(), "F-1", 1));
@@ -90,7 +90,7 @@ class OrderServiceAvailabilityTest {
     }
 
     @Test
-    void unavailableItemCannotBeAddedToIncreaseItsQuantity() {
+    void addingMoreOfItemThatBecameUnavailableThrowsItemUnavailableException() {
         service.addItem(order.getId(), "F-1", 1);
         menu.markUnavailable("F-1");
         assertThrows(ItemUnavailableException.class, () -> service.addItem(order.getId(), "F-1", 1));
@@ -105,7 +105,7 @@ class OrderServiceAvailabilityTest {
     }
 
     @Test
-    void removedItemIsNotFoundInsteadOfUnavailable() {
+    void addingRemovedItemThrowsMenuItemNotFoundExceptionNotItemUnavailable() {
         menu.markUnavailable("F-1");
         menu.removeItem("F-1");
         assertThrows(MenuItemNotFoundException.class, () -> service.addItem(order.getId(), "F-1", 1));

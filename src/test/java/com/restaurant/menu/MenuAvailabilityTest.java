@@ -99,24 +99,24 @@ class MenuAvailabilityTest {
     // --- failure ---
 
     @Test
-    void unknownItemCannotBeMarkedUnavailable() {
+    void markingUnknownItemUnavailableThrowsMenuItemNotFoundException() {
         assertThrows(MenuItemNotFoundException.class, () -> menu.markUnavailable("X-99"));
     }
 
     @Test
-    void unknownItemCannotBeMarkedAvailable() {
+    void markingUnknownItemAvailableThrowsMenuItemNotFoundException() {
         assertThrows(MenuItemNotFoundException.class, () -> menu.markAvailable("X-99"));
     }
 
     @Test
-    void availabilityOfUnknownItemCannotBeChecked() {
+    void availabilityOfUnknownItemThrowsMenuItemNotFoundException() {
         MenuItemNotFoundException e = assertThrows(MenuItemNotFoundException.class,
                 () -> menu.isAvailable("X-99"));
         assertEquals("No menu item with id X-99", e.getMessage());
     }
 
     @Test
-    void removedItemHasNoAvailability() {
+    void availabilityOfRemovedItemThrowsMenuItemNotFoundException() {
         menu.removeItem("S-1");
         assertThrows(MenuItemNotFoundException.class, () -> menu.isAvailable("S-1"));
     }

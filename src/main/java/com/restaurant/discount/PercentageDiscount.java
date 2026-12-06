@@ -32,9 +32,7 @@ public final class PercentageDiscount implements DiscountPolicy {
      */
     @Override
     public BigDecimal discountFor(Order order) {
-        if (order == null) {
-            throw new InvalidOrderException("Order must not be null");
-        }
+        PolicyChecks.requireOrder(order);
         return Percentages.of(order.getSubtotal(), percentage);
     }
 

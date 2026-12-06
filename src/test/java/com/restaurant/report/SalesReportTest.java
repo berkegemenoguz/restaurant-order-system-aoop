@@ -133,26 +133,26 @@ class SalesReportTest {
     // --- failure ---
 
     @Test
-    void revenueOnNullDateIsRejected() {
+    void revenueOnNullDateThrowsInvalidReportException() {
         InvalidReportException e = assertThrows(InvalidReportException.class, () -> report.getRevenueOn(null));
         assertEquals("Report date must not be null", e.getMessage());
     }
 
     @Test
-    void revenueBetweenWithMissingDateIsRejected() {
+    void revenueBetweenWithMissingDateThrowsInvalidReportException() {
         assertThrows(InvalidReportException.class, () -> report.getRevenueBetween(null, DEC_5));
         assertThrows(InvalidReportException.class, () -> report.getRevenueBetween(DEC_4, null));
     }
 
     @Test
-    void revenueBetweenWithStartAfterEndIsRejected() {
+    void revenueBetweenWithStartAfterEndThrowsInvalidReportException() {
         InvalidReportException e = assertThrows(InvalidReportException.class,
                 () -> report.getRevenueBetween(DEC_6, DEC_4));
         assertEquals("Report start date 2026-12-06 is after end date 2026-12-04", e.getMessage());
     }
 
     @Test
-    void nullEventIsRejected() {
+    void nullEventThrowsNullPointerException() {
         assertThrows(NullPointerException.class, () -> report.onOrderEvent(null));
         assertEquals(0, report.getPaidOrderCount());
     }

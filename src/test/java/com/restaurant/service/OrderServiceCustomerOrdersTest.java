@@ -86,14 +86,14 @@ class OrderServiceCustomerOrdersTest {
     // --- failure ---
 
     @Test
-    void blankCustomerIdIsRejected() {
+    void blankCustomerIdThrowsInvalidCustomerException() {
         InvalidCustomerException e = assertThrows(InvalidCustomerException.class,
                 () -> service.getOrdersOf(""));
         assertEquals("Customer id must not be blank", e.getMessage());
     }
 
     @Test
-    void nullCustomerIdIsRejected() {
+    void nullCustomerIdThrowsInvalidCustomerException() {
         assertThrows(InvalidCustomerException.class, () -> service.getOrdersOf(null));
     }
 }

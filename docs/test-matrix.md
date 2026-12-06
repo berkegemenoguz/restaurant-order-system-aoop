@@ -5,6 +5,12 @@ setters) to be tested both when it works and when it fails. This file lists,
 for each such method, one test for each case. Most methods have more tests;
 the one shown is the clearest example.
 
+Test names follow one rule: the name says the situation and what happens.
+A test that only checks an exception is called `<situation>Throws<Exception>`
+(for example `payingEmptyOrderThrowsEmptyOrderException`); a test that checks
+what is left after a failure says that instead (for example
+`failedChargeKeepsAvailableLimit`).
+
 How to read the table:
 
 - **Works** is a test where the method does its job with valid input.
@@ -49,8 +55,8 @@ Not listed on purpose:
 
 | Class | Method | Works | Fails |
 |---|---|---|---|
-| `BestDiscount` | `BestDiscount(policies...)` | `BestDiscountTest.getPoliciesKeepsTheGivenOrder` | `BestDiscountTest.atLeastOnePolicyIsNeeded` |
-| `BestDiscount` | `discountFor(order)` | `BestDiscountTest.picksTheHighestDiscount` | `BestDiscountTest.nullOrderIsRejected` |
+| `BestDiscount` | `BestDiscount(policies...)` | `BestDiscountTest.getPoliciesKeepsTheGivenOrder` | `BestDiscountTest.noPoliciesThrowsInvalidDiscountException` |
+| `BestDiscount` | `discountFor(order)` | `BestDiscountTest.picksTheHighestDiscount` | `BestDiscountTest.discountForNullOrderThrowsInvalidOrderException` |
 | `NoDiscount` | `discountFor(order)` | `NoDiscountTest.discountForEmptyOrderIsZero` | `NoDiscountTest.discountForNullOrderThrowsInvalidOrderException` |
 | `PercentageDiscount` | `PercentageDiscount(percentage)` | `PercentageDiscountTest.getPercentageReturnsGivenValue` | `PercentageDiscountTest.percentageAboveHundredThrowsInvalidDiscountException` |
 | `PercentageDiscount` | `discountFor(order)` | `PercentageDiscountTest.tenPercentOfSubtotalIsDiscounted` | `PercentageDiscountTest.discountForNullOrderThrowsInvalidOrderException` |
@@ -61,10 +67,10 @@ Not listed on purpose:
 
 | Class | Method | Works | Fails |
 |---|---|---|---|
-| `OrderEvent` | `OrderEvent(orderId, type, date, amount)` | `OrderEventTest.eventKeepsItsValues` | `OrderEventTest.negativeAmountIsRejected` |
-| `OrderEventPublisher` | `subscribe(listener)` | `OrderEventPublisherTest.subscribedListenerReceivesPublishedEvent` | `OrderEventPublisherTest.nullListenerCannotSubscribe` |
-| `OrderEventPublisher` | `unsubscribe(listener)` | `OrderEventPublisherTest.unsubscribedListenerGetsNoMoreEvents` | `OrderEventPublisherTest.nullListenerCannotUnsubscribe` |
-| `OrderEventPublisher` | `publish(event)` | `OrderEventPublisherTest.listenersAreNotifiedInSubscriptionOrder` | `OrderEventPublisherTest.nullEventCannotBePublished` |
+| `OrderEvent` | `OrderEvent(orderId, type, date, amount)` | `OrderEventTest.eventKeepsItsValues` | `OrderEventTest.negativeAmountThrowsInvalidOrderException` |
+| `OrderEventPublisher` | `subscribe(listener)` | `OrderEventPublisherTest.subscribedListenerReceivesPublishedEvent` | `OrderEventPublisherTest.subscribingNullListenerThrowsNullPointerException` |
+| `OrderEventPublisher` | `unsubscribe(listener)` | `OrderEventPublisherTest.unsubscribedListenerGetsNoMoreEvents` | `OrderEventPublisherTest.unsubscribingNullListenerThrowsNullPointerException` |
+| `OrderEventPublisher` | `publish(event)` | `OrderEventPublisherTest.listenersAreNotifiedInSubscriptionOrder` | `OrderEventPublisherTest.publishingNullEventThrowsNullPointerException` |
 
 ## `menu`
 
@@ -80,9 +86,9 @@ Not listed on purpose:
 | `Menu` | `findById(id)` | `MenuTest.addedItemCanBeFoundById` | `MenuTest.findByUnknownIdThrowsMenuItemNotFoundException` |
 | `Menu` | `contains(id)` | `MenuTest.containsReturnsTrueForAddedItem` | `MenuTest.containsReturnsFalseForUnknownOrRemovedItem` (negative answer) |
 | `Menu` | `getItemsByCategory(category)` | `MenuTest.getItemsByCategoryReturnsOnlyThatCategory` | `MenuTest.getItemsByNullCategoryThrowsInvalidMenuItemException` |
-| `Menu` | `markUnavailable(id)` | `MenuAvailabilityTest.markedItemIsUnavailable` | `MenuAvailabilityTest.unknownItemCannotBeMarkedUnavailable` |
-| `Menu` | `markAvailable(id)` | `MenuAvailabilityTest.itemCanBeMarkedAvailableAgain` | `MenuAvailabilityTest.unknownItemCannotBeMarkedAvailable` |
-| `Menu` | `isAvailable(id)` | `MenuAvailabilityTest.newItemIsAvailable` | `MenuAvailabilityTest.availabilityOfUnknownItemCannotBeChecked` |
+| `Menu` | `markUnavailable(id)` | `MenuAvailabilityTest.markedItemIsUnavailable` | `MenuAvailabilityTest.markingUnknownItemUnavailableThrowsMenuItemNotFoundException` |
+| `Menu` | `markAvailable(id)` | `MenuAvailabilityTest.itemCanBeMarkedAvailableAgain` | `MenuAvailabilityTest.markingUnknownItemAvailableThrowsMenuItemNotFoundException` |
+| `Menu` | `isAvailable(id)` | `MenuAvailabilityTest.newItemIsAvailable` | `MenuAvailabilityTest.availabilityOfUnknownItemThrowsMenuItemNotFoundException` |
 | `Menu` | `getItems() / getAvailableItems()` | `MenuAvailabilityTest.availableItemsLeaveOutUnavailableOnesAndKeepMenuOrder` | — Read-only views of the menu; there is no input that could be wrong. |
 | `MenuItemFactory` | `create(category, name, price)` | `MenuItemFactoryTest.createWithFoodCategoryReturnsFood` | `MenuItemFactoryTest.createWithNullCategoryThrowsInvalidMenuItemException` |
 | `MenuItemFactory` | `createFood(...)` | `MenuItemFactoryTest.consecutiveItemsGetDifferentIds` | `MenuItemFactoryTest.createFoodWithZeroPreparationTimeThrowsInvalidMenuItemException` |
@@ -135,9 +141,9 @@ Not listed on purpose:
 
 | Class | Method | Works | Fails |
 |---|---|---|---|
-| `SalesReport` | `onOrderEvent(event)` | `SalesReportTest.paidAmountsOfOneDayAreAddedUp` | `SalesReportTest.nullEventIsRejected` |
-| `SalesReport` | `getRevenueOn(date)` | `SalesReportTest.revenueIsKeptPerDay` | `SalesReportTest.revenueOnNullDateIsRejected` |
-| `SalesReport` | `getRevenueBetween(from, to)` | `SalesReportTest.revenueBetweenIncludesBothEndDays` | `SalesReportTest.revenueBetweenWithStartAfterEndIsRejected` |
+| `SalesReport` | `onOrderEvent(event)` | `SalesReportTest.paidAmountsOfOneDayAreAddedUp` | `SalesReportTest.nullEventThrowsNullPointerException` |
+| `SalesReport` | `getRevenueOn(date)` | `SalesReportTest.revenueIsKeptPerDay` | `SalesReportTest.revenueOnNullDateThrowsInvalidReportException` |
+| `SalesReport` | `getRevenueBetween(from, to)` | `SalesReportTest.revenueBetweenIncludesBothEndDays` | `SalesReportTest.revenueBetweenWithStartAfterEndThrowsInvalidReportException` |
 | `SalesReport` | `getTotalRevenue() / getDailyRevenue()` | `SalesReportTest.totalRevenueIsTheSumOfAllDays` | — Read the totals that onOrderEvent collected; there is no input that could be wrong. |
 
 ## `repository`
@@ -149,8 +155,8 @@ Not listed on purpose:
 | `InMemoryOrderRepository` | `existsById(orderId)` | `InMemoryOrderRepositoryTest.existsByIdIsTrueForSavedOrder` | `InMemoryOrderRepositoryTest.existsByIdIsFalseForUnknownOrder` (negative answer) |
 | `InMemoryOrderRepository` | `findAll()` | `InMemoryOrderRepositoryTest.findAllKeepsSaveOrder` | — Returns a read-only copy; there is no input that could be wrong. |
 | `InMemoryOrderRepository` | `findByCustomer(customerId)` | `InMemoryOrderRepositoryTest.findByCustomerReturnsOnlyOrdersOfThatCustomer` | `InMemoryOrderRepositoryTest.findByBlankCustomerIdThrowsInvalidCustomerException` |
-| `InMemoryPaymentRepository` | `save(payment)` | `InMemoryPaymentRepositoryTest.savedPaymentCanBeFoundByOrderId` | `InMemoryPaymentRepositoryTest.secondPaymentForSameOrderIsRejected` |
-| `InMemoryPaymentRepository` | `findByOrderId(orderId)` | `InMemoryPaymentRepositoryTest.orderWithoutPaymentGivesEmptyOptional` | `InMemoryPaymentRepositoryTest.nullOrderIdIsRejected` |
+| `InMemoryPaymentRepository` | `save(payment)` | `InMemoryPaymentRepositoryTest.savedPaymentCanBeFoundByOrderId` | `InMemoryPaymentRepositoryTest.secondPaymentForSameOrderThrowsInvalidPaymentException` |
+| `InMemoryPaymentRepository` | `findByOrderId(orderId)` | `InMemoryPaymentRepositoryTest.orderWithoutPaymentGivesEmptyOptional` | `InMemoryPaymentRepositoryTest.findByNullOrderIdThrowsInvalidOrderException` |
 | `InMemoryPaymentRepository` | `findAll()` | `InMemoryPaymentRepositoryTest.findAllKeepsSaveOrder` | — Returns a read-only copy; there is no input that could be wrong. |
 
 ## `service`
@@ -164,7 +170,7 @@ Not listed on purpose:
 | `OrderService` | `removeItem(orderId, itemId)` | `OrderServiceTest.removeItemRemovesWholeLine` | `OrderServiceTest.removeItemNotInOrderThrowsItemNotInOrderException` |
 | `OrderService` | `removeItem(orderId, itemId, quantity)` | `OrderServiceTest.removeItemQuantityKeepsRestOfLine` | `OrderServiceTest.removeMoreThanOrderedThrowsInvalidQuantityException` |
 | `OrderService` | `getOrderTotal(orderId)` | `OrderServiceTest.totalIncludesOrderDiscount` | `OrderServiceTest.totalOfUnknownOrderThrowsOrderNotFoundException` |
-| `OrderService` | `getOrdersOf(customerId)` | `OrderServiceCustomerOrdersTest.returnsTheOrdersOfTheCustomerInCreationOrder` | `OrderServiceCustomerOrdersTest.blankCustomerIdIsRejected` |
-| `OrderService` | `payOrder(orderId, method, date)` | `OrderServicePaymentTest.successfulPaymentMarksOrderAsPaid` | `OrderServicePaymentFailureTest.emptyOrderCannotBePaid` |
-| `OrderService` | `getPaymentFor(orderId)` | `OrderServiceGetPaymentTest.paymentOfPaidOrderCanBeReadAgain` | `OrderServiceGetPaymentTest.openOrderHasNoPayment` |
-| `OrderService` | `cancelOrder(orderId, cancellationDate)` | `OrderServiceCancelTest.cancelOrderMarksOrderAsCancelled` | `OrderServiceCancelTest.cancellationDateCannotBeBeforeOrderDate` |
+| `OrderService` | `getOrdersOf(customerId)` | `OrderServiceCustomerOrdersTest.returnsTheOrdersOfTheCustomerInCreationOrder` | `OrderServiceCustomerOrdersTest.blankCustomerIdThrowsInvalidCustomerException` |
+| `OrderService` | `payOrder(orderId, method, date)` | `OrderServicePaymentTest.successfulPaymentMarksOrderAsPaid` | `OrderServicePaymentFailureTest.payingEmptyOrderThrowsEmptyOrderException` |
+| `OrderService` | `getPaymentFor(orderId)` | `OrderServiceGetPaymentTest.paymentOfPaidOrderCanBeReadAgain` | `OrderServiceGetPaymentTest.paymentOfOpenOrderThrowsInvalidOrderStateException` |
+| `OrderService` | `cancelOrder(orderId, cancellationDate)` | `OrderServiceCancelTest.cancelOrderMarksOrderAsCancelled` | `OrderServiceCancelTest.cancellationDateBeforeOrderDateThrowsInvalidOrderException` |

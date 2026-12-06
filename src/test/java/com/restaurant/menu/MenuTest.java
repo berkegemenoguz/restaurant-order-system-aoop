@@ -134,7 +134,7 @@ class MenuTest {
     }
 
     @Test
-    void removedItemCannotBeRemovedAgain() {
+    void removingItemTwiceThrowsMenuItemNotFoundException() {
         menu.addItem(burger);
         menu.removeItem("F-1");
         assertThrows(MenuItemNotFoundException.class, () -> menu.removeItem("F-1"));

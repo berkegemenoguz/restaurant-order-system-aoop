@@ -105,14 +105,14 @@ class OrderServiceGetPaymentTest {
     // --- failure ---
 
     @Test
-    void openOrderHasNoPayment() {
+    void paymentOfOpenOrderThrowsInvalidOrderStateException() {
         InvalidOrderStateException e = assertThrows(InvalidOrderStateException.class,
                 () -> service.getPaymentFor(order.getId()));
         assertEquals("Order O-1 has no payment because it is OPEN", e.getMessage());
     }
 
     @Test
-    void cancelledOrderHasNoPayment() {
+    void paymentOfCancelledOrderThrowsInvalidOrderStateException() {
         service.cancelOrder(order.getId(), DATE);
         InvalidOrderStateException e = assertThrows(InvalidOrderStateException.class,
                 () -> service.getPaymentFor(order.getId()));
@@ -128,7 +128,7 @@ class OrderServiceGetPaymentTest {
     }
 
     @Test
-    void unknownOrderHasNoPayment() {
+    void paymentOfUnknownOrderThrowsOrderNotFoundException() {
         assertThrows(OrderNotFoundException.class, () -> service.getPaymentFor("O-99"));
     }
 

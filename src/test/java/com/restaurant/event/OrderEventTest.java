@@ -45,37 +45,37 @@ class OrderEventTest {
     // --- failure ---
 
     @Test
-    void blankOrderIdIsRejected() {
+    void blankOrderIdThrowsInvalidOrderException() {
         InvalidOrderException e = assertThrows(InvalidOrderException.class,
                 () -> new OrderEvent(" ", OrderEventType.ORDER_PAID, DATE, BigDecimal.TEN));
         assertEquals("Event order id must not be blank", e.getMessage());
     }
 
     @Test
-    void nullOrderIdIsRejected() {
+    void nullOrderIdThrowsInvalidOrderException() {
         assertThrows(InvalidOrderException.class,
                 () -> new OrderEvent(null, OrderEventType.ORDER_PAID, DATE, BigDecimal.TEN));
     }
 
     @Test
-    void nullTypeIsRejected() {
+    void nullTypeThrowsInvalidOrderException() {
         assertThrows(InvalidOrderException.class, () -> new OrderEvent("O-1", null, DATE, BigDecimal.TEN));
     }
 
     @Test
-    void nullDateIsRejected() {
+    void nullDateThrowsInvalidOrderException() {
         assertThrows(InvalidOrderException.class,
                 () -> new OrderEvent("O-1", OrderEventType.ORDER_PAID, null, BigDecimal.TEN));
     }
 
     @Test
-    void nullAmountIsRejected() {
+    void nullAmountThrowsInvalidOrderException() {
         assertThrows(InvalidOrderException.class,
                 () -> new OrderEvent("O-1", OrderEventType.ORDER_PAID, DATE, null));
     }
 
     @Test
-    void negativeAmountIsRejected() {
+    void negativeAmountThrowsInvalidOrderException() {
         InvalidOrderException e = assertThrows(InvalidOrderException.class,
                 () -> new OrderEvent("O-1", OrderEventType.ORDER_PAID, DATE, new BigDecimal("-1")));
         assertEquals("Event amount must not be negative, but was -1", e.getMessage());

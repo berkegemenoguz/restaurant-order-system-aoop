@@ -153,20 +153,20 @@ class OrderServicePaymentFailureTest {
     }
 
     @Test
-    void nullPaymentMethodIsRejected() {
+    void nullPaymentMethodThrowsInvalidPaymentException() {
         assertThrows(InvalidPaymentException.class, () -> service.payOrder(order.getId(), null, DATE));
         assertEquals(OrderStatus.OPEN, statusOfOrder());
     }
 
     @Test
-    void nullPaymentDateIsRejected() {
+    void nullPaymentDateThrowsInvalidPaymentException() {
         assertThrows(InvalidPaymentException.class,
                 () -> service.payOrder(order.getId(), new CashPayment(new BigDecimal("450")), null));
         assertEquals(OrderStatus.OPEN, statusOfOrder());
     }
 
     @Test
-    void emptyOrderCannotBePaid() {
+    void payingEmptyOrderThrowsEmptyOrderException() {
         Order empty = service.createOrder(customer, DATE);
         assertThrows(EmptyOrderException.class,
                 () -> service.payOrder(empty.getId(), new CashPayment(new BigDecimal("100")), DATE));
@@ -174,7 +174,7 @@ class OrderServicePaymentFailureTest {
     }
 
     @Test
-    void unknownOrderCannotBePaid() {
+    void payingUnknownOrderThrowsOrderNotFoundException() {
         assertThrows(OrderNotFoundException.class,
                 () -> service.payOrder("O-99", new CashPayment(new BigDecimal("100")), DATE));
     }

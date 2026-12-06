@@ -64,13 +64,13 @@ class InMemoryPaymentRepositoryTest {
     // --- failure ---
 
     @Test
-    void nullPaymentCannotBeSaved() {
+    void savingNullPaymentThrowsInvalidPaymentException() {
         InvalidPaymentException e = assertThrows(InvalidPaymentException.class, () -> repository.save(null));
         assertEquals("Payment to save must not be null", e.getMessage());
     }
 
     @Test
-    void secondPaymentForSameOrderIsRejected() {
+    void secondPaymentForSameOrderThrowsInvalidPaymentException() {
         Payment first = payment("O-1");
         repository.save(first);
         InvalidPaymentException e = assertThrows(InvalidPaymentException.class,
@@ -80,12 +80,12 @@ class InMemoryPaymentRepositoryTest {
     }
 
     @Test
-    void blankOrderIdIsRejected() {
+    void findByBlankOrderIdThrowsInvalidOrderException() {
         assertThrows(InvalidOrderException.class, () -> repository.findByOrderId(" "));
     }
 
     @Test
-    void nullOrderIdIsRejected() {
+    void findByNullOrderIdThrowsInvalidOrderException() {
         assertThrows(InvalidOrderException.class, () -> repository.findByOrderId(null));
     }
 }
