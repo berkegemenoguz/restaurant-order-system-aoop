@@ -49,4 +49,21 @@ class SequentialOrderIdGeneratorTest {
                 () -> new SequentialOrderIdGenerator("O-", 0));
         assertEquals("Order id counter must start at 1 or more, but was 0", e.getMessage());
     }
+
+    @Test
+    void counterCanStartAtOne() {
+        assertEquals("T-1", new SequentialOrderIdGenerator("T-", 1).nextId());
+    }
+
+    @Test
+    void negativeStartThrowsInvalidOrderException() {
+        assertThrows(InvalidOrderException.class, () -> new SequentialOrderIdGenerator("O-", -3));
+    }
+
+    @Test
+    void blankPrefixMessageExplainsTheRule() {
+        InvalidOrderException e = assertThrows(InvalidOrderException.class,
+                () -> new SequentialOrderIdGenerator("", 1));
+        assertEquals("Order id prefix must not be blank", e.getMessage());
+    }
 }

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 import static com.restaurant.TestData.ayse;
 import static com.restaurant.TestData.beer;
@@ -218,5 +219,117 @@ class OrderTest {
         assertEquals(new BigDecimal("360.00"), order.getSubtotal());
         assertEquals(new BigDecimal("36.00"), order.getDiscount());
         assertEquals(new BigDecimal("324.00"), order.getTotal());
+    }
+
+    @Test
+    void nullIdThrowsInvalidOrderException() {
+        assertThrows(InvalidOrderException.class, () -> new Order(null, adult, ORDER_DATE));
+    }
+
+    @Test
+    void newOrderKeepsGivenIdCustomerAndDate() {
+        assertEquals("O-1", order.getId());
+        assertEquals(adult, order.getCustomer());
+        assertEquals(ORDER_DATE, order.getOrderDate());
+    }
+
+    @Test
+    void addItemWithNegativeQuantityThrowsInvalidQuantityException() {
+        assertThrows(InvalidQuantityException.class, () -> order.addItem(burger, -1));
+    }
+
+    @Test
+    void failedAddKeepsQuantityOfExistingLine() {
+        order.addItem(burger, 2);
+        assertThrows(InvalidQuantityException.class, () -> order.addItem(burger, 0));
+        assertEquals(2, order.getQuantityOf("F-1"));
+    }
+
+    @Test
+    void rejectedAlcoholicDrinkIsNotAddedToOrder() {
+        Order minorOrder = new Order("O-2", minor, ORDER_DATE);
+        assertThrows(AgeRestrictionException.class, () -> minorOrder.addItem(beer, 1));
+        assertTrue(minorOrder.isEmpty());
+    }
+
+    @Test
+    void customerTurningEighteenOnOrderDateCanOrderAlcohol() {
+        Customer eighteenToday = new Customer("C-3", "Deniz", ORDER_DATE.minusYears(18));
+        Order birthdayOrder = new Order("O-2", eighteenToday, ORDER_DATE);
+        birthdayOrder.addItem(beer, 1);
+        assertEquals(1, birthdayOrder.getQuantityOf("D-2"));
+    }
+
+    @Test
+    void customerTurningEighteenDayAfterOrderDateCannotOrderAlcohol() {
+        Customer almostEighteen = new Customer("C-3", "Deniz", ORDER_DATE.minusYears(18).plusDays(1));
+        Order eveOrder = new Order("O-2", almostEighteen, ORDER_DATE);
+        assertThrows(AgeRestrictionException.class, () -> eveOrder.addItem(beer, 1));
+    }
+
+    @Test
+    void ageRestrictionMessageNamesCustomerAndItem() {
+        Order minorOrder = new Order("O-2", minor, ORDER_DATE);
+        AgeRestrictionException e = assertThrows(AgeRestrictionException.class,
+                () -> minorOrder.addItem(beer, 1));
+        assertEquals("Customer C-2 is under 18 and cannot order Beer", e.getMessage());
+    }
+
+    @Test
+    void quantityOfItemNotInOrderIsZero() {
+        assertEquals(0, order.getQuantityOf("F-1"));
+    }
+
+    @Test
+    void linesKeepTheOrderInWhichItemsWereFirstAdded() {
+        order.addItem(cola, 1);
+        order.addItem(burger, 1);
+        order.addItem(cola, 1);
+        List<String> ids = order.getLines().stream().map(line -> line.getItem().getId()).toList();
+        assertEquals(List.of("D-1", "F-1"), ids);
+    }
+
+    @Test
+    void itemCanBeAddedAgainAfterItsLineWasRemoved() {
+        order.addItem(burger, 2);
+        order.removeItem("F-1");
+        order.addItem(burger, 1);
+        assertEquals(1, order.getQuantityOf("F-1"));
+    }
+
+    @Test
+    void removeNegativeQuantityThrowsInvalidQuantityException() {
+        order.addItem(burger, 2);
+        assertThrows(InvalidQuantityException.class, () -> order.removeItem("F-1", -1));
+    }
+
+    @Test
+    void failedRemoveKeepsQuantity() {
+        order.addItem(burger, 2);
+        assertThrows(InvalidQuantityException.class, () -> order.removeItem("F-1", 3));
+        assertEquals(2, order.getQuantityOf("F-1"));
+    }
+
+    @Test
+    void removeTooManyMessageNamesItemAndOrderedQuantity() {
+        order.addItem(burger, 2);
+        InvalidQuantityException e = assertThrows(InvalidQuantityException.class,
+                () -> order.removeItem("F-1", 3));
+        assertEquals("Cannot remove 3 of F-1, the order has 2", e.getMessage());
+    }
+
+    @Test
+    void itemNotInOrderMessageNamesItemAndOrder() {
+        ItemNotInOrderException e = assertThrows(ItemNotInOrderException.class,
+                () -> order.removeItem("F-9"));
+        assertEquals("Item F-9 is not in order O-1", e.getMessage());
+    }
+
+    @Test
+    void removingLastQuantityMakesOrderEmpty() {
+        order.addItem(burger, 1);
+        order.removeItem("F-1", 1);
+        assertTrue(order.isEmpty());
+        assertEquals(new BigDecimal("0.00"), order.getTotal());
     }
 }

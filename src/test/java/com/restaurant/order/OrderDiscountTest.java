@@ -112,4 +112,54 @@ class OrderDiscountTest {
         assertThrows(InvalidOrderStateException.class, () -> order.applyDiscount(NoDiscount.INSTANCE));
         assertEquals(tenPercent, order.getDiscountPolicy());
     }
+
+    @Test
+    void appliedPolicyIsReturnedByGetter() {
+        PercentageDiscount tenPercent = new PercentageDiscount(new BigDecimal("10"));
+        order.applyDiscount(tenPercent);
+        assertEquals(tenPercent, order.getDiscountPolicy());
+    }
+
+    @Test
+    void discountIncludesItemsAddedAfterApplying() {
+        order.applyDiscount(new PercentageDiscount(new BigDecimal("10")));
+        order.addItem(burger, 1); // subtotal 630.00
+        assertEquals(new BigDecimal("63.00"), order.getDiscount());
+    }
+
+    @Test
+    void weekdayDiscountGivesNothingOnAnotherDay() {
+        order.applyDiscount(new WeekdayCategoryDiscount(DayOfWeek.MONDAY, MenuCategory.DESSERT, new BigDecimal("50")));
+        assertEquals(new BigDecimal("0.00"), order.getDiscount());
+        assertEquals(new BigDecimal("450.00"), order.getTotal());
+    }
+
+    @Test
+    void discountOfOrderWithoutItemsIsZero() {
+        order.applyDiscount(new PercentageDiscount(new BigDecimal("10")));
+        order.removeItem("F-1");
+        order.removeItem("S-1");
+        assertEquals(new BigDecimal("0.00"), order.getDiscount());
+        assertEquals(new BigDecimal("0.00"), order.getTotal());
+    }
+
+    @Test
+    void discountOfPolicyIsRoundedHalfUpToTwoDecimals() {
+        order.applyDiscount(o -> new BigDecimal("10.005"));
+        assertEquals(new BigDecimal("10.01"), order.getDiscount());
+        assertEquals(new BigDecimal("439.99"), order.getTotal());
+    }
+
+    @Test
+    void policyGivingNegativeDiscountThrowsInvalidDiscountException() {
+        order.applyDiscount(o -> new BigDecimal("-5.00"));
+        InvalidDiscountException e = assertThrows(InvalidDiscountException.class, order::getTotal);
+        assertEquals("Discount must not be missing or negative, but was -5.00", e.getMessage());
+    }
+
+    @Test
+    void policyGivingNoDiscountValueThrowsInvalidDiscountException() {
+        order.applyDiscount(o -> null);
+        assertThrows(InvalidDiscountException.class, order::getDiscount);
+    }
 }

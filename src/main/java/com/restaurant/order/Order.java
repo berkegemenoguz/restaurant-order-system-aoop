@@ -187,17 +187,27 @@ public class Order {
     }
 
     /**
-     * Returns the discount of the current policy. The discount is never more
-     * than the subtotal, so the total can never be negative.
+     * Returns the discount of the current policy, rounded to 2 decimals. The
+     * discount is never more than the subtotal, so the total can never be
+     * negative.
+     *
+     * @throws InvalidDiscountException if the policy breaks its contract and
+     *                                  returns a missing or negative discount
      */
     public BigDecimal getDiscount() {
-        BigDecimal discount = Money.round(discountPolicy.discountFor(this));
-        return discount.min(getSubtotal());
+        BigDecimal discount = discountPolicy.discountFor(this);
+        if (discount == null || discount.signum() < 0) {
+            throw new InvalidDiscountException(
+                    "Discount must not be missing or negative, but was " + discount);
+        }
+        return Money.round(discount).min(getSubtotal());
     }
 
     /**
      * Returns the amount to pay: the subtotal minus the discount, rounded to
      * 2 decimals. Payment methods charge this amount.
+     *
+     * @throws InvalidDiscountException if the policy returns a missing or negative discount
      */
     public BigDecimal getTotal() {
         return Money.round(getSubtotal().subtract(getDiscount()));

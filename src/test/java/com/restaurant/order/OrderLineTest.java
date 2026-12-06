@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 
+import static com.restaurant.TestData.beer;
 import static com.restaurant.TestData.burger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -46,5 +47,23 @@ class OrderLineTest {
         OrderLine original = new OrderLine(burger, 1);
         original.withQuantity(4);
         assertEquals(1, original.getQuantity());
+    }
+
+    @Test
+    void withZeroQuantityThrowsInvalidQuantityException() {
+        OrderLine line = new OrderLine(burger, 2);
+        assertThrows(InvalidQuantityException.class, () -> line.withQuantity(0));
+    }
+
+    @Test
+    void lineTotalUsesPriceWithAlcoholTax() {
+        assertEquals(new BigDecimal("240.00"), new OrderLine(beer(), 2).getLineTotal());
+    }
+
+    @Test
+    void lineKeepsGivenItemAndQuantity() {
+        OrderLine line = new OrderLine(burger, 4);
+        assertEquals(burger, line.getItem());
+        assertEquals(4, line.getQuantity());
     }
 }

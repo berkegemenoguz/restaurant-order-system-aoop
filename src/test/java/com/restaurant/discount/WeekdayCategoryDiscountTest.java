@@ -4,6 +4,7 @@ import com.restaurant.common.Money;
 import com.restaurant.customer.Customer;
 import com.restaurant.exception.InvalidDiscountException;
 import com.restaurant.exception.InvalidOrderException;
+import com.restaurant.menu.Dessert;
 import com.restaurant.menu.MenuCategory;
 import com.restaurant.order.Order;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import java.time.LocalDate;
 import static com.restaurant.TestData.ayran;
 import static com.restaurant.TestData.ayse;
 import static com.restaurant.TestData.baklava;
+import static com.restaurant.TestData.beer;
 import static com.restaurant.TestData.burger;
 import static com.restaurant.TestData.mehmet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -86,5 +88,53 @@ class WeekdayCategoryDiscountTest {
     @Test
     void discountForNullOrderThrowsInvalidOrderException() {
         assertThrows(InvalidOrderException.class, () -> dessertTuesday.discountFor(null));
+    }
+
+    @Test
+    void discountAppliesOnSameWeekdayOfAnotherWeek() {
+        assertEquals(new BigDecimal("36.00"), dessertTuesday.discountFor(orderOn(TUESDAY.plusWeeks(1))));
+    }
+
+    @Test
+    void allLinesOfCategoryAreDiscounted() {
+        Order order = orderOn(TUESDAY);
+        order.addItem(new Dessert("S-2", "Sutlac", new BigDecimal("60.00"), false), 1);
+        // desserts: 180.00 + 60.00 = 240.00, 20% = 48.00
+        assertEquals(new BigDecimal("48.00"), dessertTuesday.discountFor(order));
+    }
+
+    @Test
+    void hundredPercentDiscountsWholeCategory() {
+        DiscountPolicy freeDessert =
+                new WeekdayCategoryDiscount(DayOfWeek.TUESDAY, MenuCategory.DESSERT, new BigDecimal("100"));
+        assertEquals(new BigDecimal("180.00"), freeDessert.discountFor(orderOn(TUESDAY)));
+    }
+
+    @Test
+    void drinkDiscountIsCalculatedOnPriceWithAlcoholTax() {
+        DiscountPolicy drinkTuesday =
+                new WeekdayCategoryDiscount(DayOfWeek.TUESDAY, MenuCategory.DRINK, new BigDecimal("10"));
+        Order order = new Order("O-2", ayse(), TUESDAY);
+        order.addItem(beer(), 1); // 120.00 with tax
+        assertEquals(new BigDecimal("12.00"), drinkTuesday.discountFor(order));
+    }
+
+    @Test
+    void discountForEmptyOrderOnDiscountDayIsZero() {
+        Order empty = new Order("O-2", mehmet(), TUESDAY);
+        assertEquals(Money.ZERO, dessertTuesday.discountFor(empty));
+    }
+
+    @Test
+    void nullPercentageThrowsInvalidDiscountException() {
+        InvalidDiscountException e = assertThrows(InvalidDiscountException.class,
+                () -> new WeekdayCategoryDiscount(DayOfWeek.TUESDAY, MenuCategory.DESSERT, null));
+        assertEquals("Discount percentage must not be null", e.getMessage());
+    }
+
+    @Test
+    void zeroPercentageThrowsInvalidDiscountException() {
+        assertThrows(InvalidDiscountException.class,
+                () -> new WeekdayCategoryDiscount(DayOfWeek.TUESDAY, MenuCategory.DESSERT, BigDecimal.ZERO));
     }
 }

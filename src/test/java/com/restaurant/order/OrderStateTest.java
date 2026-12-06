@@ -146,4 +146,51 @@ class OrderStateTest {
         assertTrue(ex.getMessage().contains("O-1"));
         assertTrue(ex.getMessage().contains("PAID"));
     }
+
+    @Test
+    void cancellingEmptyOrderIsAllowed() {
+        order.cancel();
+        assertEquals(OrderStatus.CANCELLED, order.getStatus());
+    }
+
+    @Test
+    void removingQuantityFromCancelledOrderThrowsInvalidOrderStateException() {
+        Order cancelled = cancelledOrder();
+        assertThrows(InvalidOrderStateException.class, () -> cancelled.removeItem("F-1", 1));
+    }
+
+    @Test
+    void failedCancelKeepsOrderPaid() {
+        Order paid = paidOrder();
+        assertThrows(InvalidOrderStateException.class, paid::cancel);
+        assertEquals(OrderStatus.PAID, paid.getStatus());
+    }
+
+    @Test
+    void paidOrderKeepsItsLinesAndTotal() {
+        Order paid = paidOrder();
+        assertEquals(1, paid.getQuantityOf("F-1"));
+        assertEquals(new BigDecimal("180.00"), paid.getTotal());
+    }
+
+    @Test
+    void cancelledOrderKeepsItsLinesAndTotal() {
+        Order cancelled = cancelledOrder();
+        assertEquals(1, cancelled.getQuantityOf("F-1"));
+        assertEquals(new BigDecimal("180.00"), cancelled.getTotal());
+    }
+
+    @Test
+    void emptyOrderMessageNamesOrder() {
+        EmptyOrderException e = assertThrows(EmptyOrderException.class, order::markAsPaid);
+        assertEquals("Order O-1 has no items and cannot be paid", e.getMessage());
+    }
+
+    @Test
+    void cancelledStateMessageNamesActionAndStatus() {
+        Order cancelled = cancelledOrder();
+        InvalidOrderStateException e = assertThrows(InvalidOrderStateException.class,
+                () -> cancelled.addItem(pizza, 1));
+        assertEquals("Cannot add an item to order O-1 because it is CANCELLED", e.getMessage());
+    }
 }

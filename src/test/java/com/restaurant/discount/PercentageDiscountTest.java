@@ -88,4 +88,29 @@ class PercentageDiscountTest {
         assertThrows(InvalidOrderException.class,
                 () -> new PercentageDiscount(new BigDecimal("10")).discountFor(null));
     }
+
+    @Test
+    void fractionalPercentageIsAccepted() {
+        assertEquals(new BigDecimal("56.25"), new PercentageDiscount(new BigDecimal("12.5")).discountFor(order));
+    }
+
+    @Test
+    void smallestPositivePercentageIsAccepted() {
+        // 450.00 * 0.01% = 0.045, rounded half up to 0.05
+        assertEquals(new BigDecimal("0.05"), new PercentageDiscount(new BigDecimal("0.01")).discountFor(order));
+    }
+
+    @Test
+    void calculatingDiscountDoesNotApplyItToTheOrder() {
+        new PercentageDiscount(new BigDecimal("10")).discountFor(order);
+        assertEquals(NoDiscount.INSTANCE, order.getDiscountPolicy());
+        assertEquals(new BigDecimal("450.00"), order.getTotal());
+    }
+
+    @Test
+    void zeroPercentageMessageExplainsTheRange() {
+        InvalidDiscountException e = assertThrows(InvalidDiscountException.class,
+                () -> new PercentageDiscount(BigDecimal.ZERO));
+        assertEquals("Discount percentage must be greater than 0 and at most 100, but was 0", e.getMessage());
+    }
 }

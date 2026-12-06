@@ -131,4 +131,21 @@ class BestDiscountTest {
         BestDiscount best = new BestDiscount(fivePercent);
         assertThrows(InvalidOrderException.class, () -> best.discountFor(null));
     }
+
+    @Test
+    void equalDiscountsAreGivenOnlyOnce() {
+        DiscountPolicy anotherTenPercent = new PercentageDiscount(new BigDecimal("10"));
+        assertEquals(new BigDecimal("39.00"), new BestDiscount(tenPercent, anotherTenPercent).discountFor(orderOn(TUESDAY)));
+    }
+
+    @Test
+    void zeroWhenNoPolicyApplies() {
+        assertEquals(Money.ZERO, new BestDiscount(dessertTuesday, NoDiscount.INSTANCE).discountFor(orderOn(WEDNESDAY)));
+    }
+
+    @Test
+    void discountForEmptyOrderIsZero() {
+        Order empty = new Order("O-2", ayse(), TUESDAY);
+        assertEquals(Money.ZERO, new BestDiscount(tenPercent, dessertTuesday).discountFor(empty));
+    }
 }
