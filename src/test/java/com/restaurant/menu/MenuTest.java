@@ -168,4 +168,12 @@ class MenuTest {
         menu.addItem(burger);
         assertEquals(List.of(burger), menu.getItems());
     }
+
+    @Test
+    void getItemsByNullCategoryThrowsInvalidMenuItemException() {
+        menu.addItem(burger);
+        InvalidMenuItemException e = assertThrows(InvalidMenuItemException.class,
+                () -> menu.getItemsByCategory(null));
+        assertEquals("Menu category must not be null", e.getMessage());
+    }
 }

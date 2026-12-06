@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MoneyTest {
@@ -48,5 +49,11 @@ class MoneyTest {
     @Test
     void nullIsNotPositive() {
         assertFalse(Money.isPositive(null));
+    }
+
+    @Test
+    void roundingMissingAmountThrowsNullPointerException() {
+        NullPointerException e = assertThrows(NullPointerException.class, () -> Money.round(null));
+        assertEquals("Amount to round must not be null", e.getMessage());
     }
 }

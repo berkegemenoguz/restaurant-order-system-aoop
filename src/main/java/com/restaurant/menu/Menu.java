@@ -124,8 +124,13 @@ public class Menu {
 
     /**
      * Returns the items of one category as a read-only list.
+     *
+     * @throws InvalidMenuItemException if the category is null
      */
     public List<MenuItem> getItemsByCategory(MenuCategory category) {
+        if (category == null) {
+            throw new InvalidMenuItemException("Menu category must not be null");
+        }
         return items.values().stream()
                 .filter(item -> item.getCategory() == category)
                 .toList();

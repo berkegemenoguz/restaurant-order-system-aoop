@@ -71,4 +71,21 @@ class CustomerTest {
     void customersWithDifferentIdsAreNotEqual() {
         assertNotEquals(customer, new Customer("C-2", "Ayse", BIRTH_DATE));
     }
+
+    @Test
+    void adultCheckOnNullDateThrowsInvalidCustomerException() {
+        assertThrows(InvalidCustomerException.class, () -> customer.isAdultOn(null));
+    }
+
+    @Test
+    void adultCheckOnDateBeforeBirthThrowsInvalidCustomerException() {
+        assertThrows(InvalidCustomerException.class, () -> customer.isAdultOn(BIRTH_DATE.minusDays(1)));
+    }
+
+    @Test
+    void newCustomerKeepsGivenValues() {
+        assertEquals("C-1", customer.getId());
+        assertEquals("Ayse", customer.getName());
+        assertEquals(BIRTH_DATE, customer.getBirthDate());
+    }
 }

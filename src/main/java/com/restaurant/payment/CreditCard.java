@@ -48,8 +48,13 @@ public class CreditCard {
 
     /**
      * Returns whether the available limit is enough for the given amount.
+     *
+     * @throws InvalidPaymentException if the amount is null
      */
     public boolean hasAvailableLimitFor(BigDecimal amount) {
+        if (amount == null) {
+            throw new InvalidPaymentException("Amount to check must not be null");
+        }
         return availableLimit.compareTo(amount) >= 0;
     }
 

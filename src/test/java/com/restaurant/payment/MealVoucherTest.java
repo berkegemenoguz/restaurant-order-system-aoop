@@ -142,4 +142,16 @@ class MealVoucherTest {
     void balanceIsRoundedToTwoDecimals() {
         assertEquals(new BigDecimal("10.01"), new MealVoucher("MV-1", new BigDecimal("10.005"), EXPIRY).getBalance());
     }
+
+    @Test
+    void balanceCheckWithNullAmountThrowsInvalidPaymentException() {
+        MealVoucher voucher = new MealVoucher("MV-1", BALANCE, EXPIRY);
+        assertThrows(InvalidPaymentException.class, () -> voucher.hasBalanceFor(null));
+    }
+
+    @Test
+    void redeemingNullAmountThrowsInvalidPaymentException() {
+        MealVoucher voucher = new MealVoucher("MV-1", BALANCE, EXPIRY);
+        assertThrows(InvalidPaymentException.class, () -> voucher.redeem(null));
+    }
 }

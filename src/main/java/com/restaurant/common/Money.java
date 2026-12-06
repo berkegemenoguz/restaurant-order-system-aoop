@@ -2,6 +2,7 @@ package com.restaurant.common;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Objects;
 
 /**
  * Helper for money amounts. Every amount in the project is a {@link BigDecimal}
@@ -24,8 +25,14 @@ public final class Money {
 
     /**
      * Rounds an amount to 2 decimals, half up.
+     * <p>
+     * Every caller checks its amounts before rounding them, so a missing amount
+     * is a programming error and is reported with a {@link NullPointerException}.
+     *
+     * @throws NullPointerException if the amount is null
      */
     public static BigDecimal round(BigDecimal amount) {
+        Objects.requireNonNull(amount, "Amount to round must not be null");
         return amount.setScale(SCALE, ROUNDING);
     }
 

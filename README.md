@@ -9,6 +9,9 @@ There is no `main` method, no UI and no console output: the unit tests are the o
 mvn test
 ```
 
+[docs/test-matrix.md](docs/test-matrix.md) lists, for every public method, one test
+where it works and one where it fails.
+
 ## Domain
 
 | Entity | Description |

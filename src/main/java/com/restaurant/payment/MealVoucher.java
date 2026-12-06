@@ -50,8 +50,13 @@ public class MealVoucher {
 
     /**
      * Returns whether the balance is enough for the given amount.
+     *
+     * @throws InvalidPaymentException if the amount is null
      */
     public boolean hasBalanceFor(BigDecimal amount) {
+        if (amount == null) {
+            throw new InvalidPaymentException("Amount to check must not be null");
+        }
         return balance.compareTo(amount) >= 0;
     }
 

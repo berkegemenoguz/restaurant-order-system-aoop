@@ -206,4 +206,12 @@ class CreditCardTest {
         CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, new BigDecimal("99.995"));
         assertEquals(new BigDecimal("100.00"), card.getCreditLimit());
     }
+
+    @Test
+    void limitCheckWithNullAmountThrowsInvalidPaymentException() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        InvalidPaymentException e = assertThrows(InvalidPaymentException.class,
+                () -> card.hasAvailableLimitFor(null));
+        assertEquals("Amount to check must not be null", e.getMessage());
+    }
 }
