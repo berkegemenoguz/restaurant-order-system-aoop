@@ -96,4 +96,51 @@ class PaymentTest {
         Payment payment = new Payment("O-1", PaymentType.CASH, AMOUNT, DATE);
         assertThrows(InvalidPaymentException.class, () -> payment.withReference(" "));
     }
+
+    @Test
+    void nullOrderIdThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new Payment(null, PaymentType.CASH, AMOUNT, DATE));
+    }
+
+    @Test
+    void negativeAmountThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class,
+                () -> new Payment("O-1", PaymentType.CASH, new BigDecimal("-1"), DATE));
+    }
+
+    @Test
+    void nullAmountThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new Payment("O-1", PaymentType.CASH, null, DATE));
+    }
+
+    @Test
+    void nullChangeThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class,
+                () -> new Payment("O-1", PaymentType.CASH, AMOUNT, DATE, null));
+    }
+
+    @Test
+    void zeroChangeIsAllowed() {
+        assertEquals(new BigDecimal("0.00"),
+                new Payment("O-1", PaymentType.CASH, AMOUNT, DATE, BigDecimal.ZERO).getChange());
+    }
+
+    @Test
+    void changeIsRoundedToTwoDecimals() {
+        Payment payment = new Payment("O-1", PaymentType.CASH, AMOUNT, DATE, new BigDecimal("4.995"));
+        assertEquals(new BigDecimal("5.00"), payment.getChange());
+    }
+
+    @Test
+    void nullReferenceThrowsInvalidPaymentException() {
+        Payment payment = new Payment("O-1", PaymentType.CREDIT_CARD, AMOUNT, DATE);
+        assertThrows(InvalidPaymentException.class, () -> payment.withReference(null));
+    }
+
+    @Test
+    void withReferenceDoesNotChangeOriginal() {
+        Payment payment = new Payment("O-1", PaymentType.CREDIT_CARD, AMOUNT, DATE);
+        payment.withReference("**** **** **** 1111");
+        assertTrue(payment.getReference().isEmpty());
+    }
 }

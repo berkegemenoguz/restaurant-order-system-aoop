@@ -1,5 +1,6 @@
 package com.restaurant.payment;
 
+import com.restaurant.common.Money;
 import com.restaurant.exception.EmptyOrderException;
 import com.restaurant.exception.InvalidPaymentException;
 import com.restaurant.order.Order;
@@ -11,8 +12,9 @@ import java.time.LocalDate;
  * Base class of the payment methods.
  * <p>
  * {@link #pay(Order, LocalDate)} is a template method: it does the checks that
- * every payment method needs (order and date given, order not empty) and then
- * lets the subclass apply its own rules in {@link #charge(Order, BigDecimal, LocalDate)}.
+ * every payment method needs (order and date given, order not empty, something
+ * left to pay) and then lets the subclass apply its own rules in
+ * {@link #charge(Order, BigDecimal, LocalDate)}.
  */
 public abstract class AbstractPaymentMethod implements PaymentMethod {
 
@@ -27,7 +29,12 @@ public abstract class AbstractPaymentMethod implements PaymentMethod {
         if (order.isEmpty()) {
             throw new EmptyOrderException("Order " + order.getId() + " has no items and cannot be paid");
         }
-        return charge(order, order.getTotal(), date);
+        BigDecimal total = order.getTotal();
+        if (!Money.isPositive(total)) {
+            throw new InvalidPaymentException("Order " + order.getId() + " has a total of " + total
+                    + ", so there is nothing to pay");
+        }
+        return charge(order, total, date);
     }
 
     /**

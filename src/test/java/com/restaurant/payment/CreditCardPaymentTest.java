@@ -1,6 +1,7 @@
 package com.restaurant.payment;
 
 import com.restaurant.customer.Customer;
+import com.restaurant.discount.PercentageDiscount;
 import com.restaurant.exception.CardExpiredException;
 import com.restaurant.exception.CardLimitExceededException;
 import com.restaurant.exception.EmptyOrderException;
@@ -149,5 +150,57 @@ class CreditCardPaymentTest {
     void payingWithoutDateThrowsInvalidPaymentException() {
         CreditCardPayment payment = new CreditCardPayment(card);
         assertThrows(InvalidPaymentException.class, () -> payment.pay(order, null));
+    }
+
+    @Test
+    void failedLimitPaymentKeepsAvailableLimit() {
+        CreditCard card = new CreditCard("Ayse", "4111222233334444", YearMonth.of(2027, 3),
+                new BigDecimal("359.99"));
+        CreditCardPayment payment = new CreditCardPayment(card);
+        assertThrows(CardLimitExceededException.class, () -> payment.pay(order, DATE));
+        assertEquals(new BigDecimal("359.99"), card.getAvailableLimit());
+    }
+
+    @Test
+    void paymentOnFirstDayAfterExpiryMonthThrowsCardExpiredException() {
+        CreditCardPayment payment = new CreditCardPayment(card);
+        assertThrows(CardExpiredException.class, () -> payment.pay(order, YearMonth.of(2027, 3).atEndOfMonth().plusDays(1)));
+    }
+
+    @Test
+    void expiryIsCheckedBeforeLimit() {
+        CreditCard expiredSmallCard = new CreditCard("Ayse", "4111222233334444", YearMonth.of(2026, 11),
+                new BigDecimal("10.00"));
+        CreditCardPayment payment = new CreditCardPayment(expiredSmallCard);
+        assertThrows(CardExpiredException.class, () -> payment.pay(order, DATE));
+    }
+
+    @Test
+    void limitMessageShowsOnlyMaskedNumber() {
+        CreditCard smallCard = new CreditCard("Ayse", "4111222233334444", YearMonth.of(2027, 3),
+                new BigDecimal("100.00"));
+        CardLimitExceededException e = assertThrows(CardLimitExceededException.class,
+                () -> new CreditCardPayment(smallCard).pay(order, DATE));
+        assertEquals("Card **** **** **** 4444 has an available limit of 100.00, which does not cover 360.00",
+                e.getMessage());
+    }
+
+    @Test
+    void getCardReturnsGivenCard() {
+        assertEquals(card, new CreditCardPayment(card).getCard());
+    }
+
+    @Test
+    void payingNullOrderThrowsInvalidPaymentException() {
+        CreditCardPayment payment = new CreditCardPayment(card);
+        assertThrows(InvalidPaymentException.class, () -> payment.pay(null, DATE));
+    }
+
+    @Test
+    void fullyDiscountedOrderIsNotCharged() {
+        order.applyDiscount(new PercentageDiscount(new BigDecimal("100")));
+        CreditCardPayment payment = new CreditCardPayment(card);
+        assertThrows(InvalidPaymentException.class, () -> payment.pay(order, DATE));
+        assertEquals(new BigDecimal("1000.00"), card.getAvailableLimit());
     }
 }

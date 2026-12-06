@@ -147,4 +147,63 @@ class CreditCardTest {
         CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
         assertThrows(InvalidPaymentException.class, () -> card.charge(BigDecimal.ZERO));
     }
+
+    @Test
+    void nullHolderNameThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new CreditCard(null, NUMBER, EXPIRY, LIMIT));
+    }
+
+    @Test
+    void numberWithSeventeenDigitsThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class,
+                () -> new CreditCard("Ayse", NUMBER + "1", EXPIRY, LIMIT));
+    }
+
+    @Test
+    void numberWithSpacesThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class,
+                () -> new CreditCard("Ayse", "4111 1111 1111 1111", EXPIRY, LIMIT));
+    }
+
+    @Test
+    void negativeLimitThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class,
+                () -> new CreditCard("Ayse", NUMBER, EXPIRY, new BigDecimal("-1")));
+    }
+
+    @Test
+    void nullLimitThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new CreditCard("Ayse", NUMBER, EXPIRY, null));
+    }
+
+    @Test
+    void limitIsNotEnoughForOneCentAboveLimit() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        assertFalse(card.hasAvailableLimitFor(new BigDecimal("5000.01")));
+    }
+
+    @Test
+    void chargingWholeLimitLeavesZero() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        card.charge(new BigDecimal("5000.00"));
+        assertEquals(new BigDecimal("0.00"), card.getAvailableLimit());
+    }
+
+    @Test
+    void chargingNegativeAmountThrowsInvalidPaymentException() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        assertThrows(InvalidPaymentException.class, () -> card.charge(new BigDecimal("-1")));
+    }
+
+    @Test
+    void chargingNullAmountThrowsInvalidPaymentException() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, LIMIT);
+        assertThrows(InvalidPaymentException.class, () -> card.charge(null));
+    }
+
+    @Test
+    void limitIsRoundedToTwoDecimals() {
+        CreditCard card = new CreditCard("Ayse", NUMBER, EXPIRY, new BigDecimal("99.995"));
+        assertEquals(new BigDecimal("100.00"), card.getCreditLimit());
+    }
 }

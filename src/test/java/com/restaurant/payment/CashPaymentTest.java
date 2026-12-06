@@ -1,6 +1,7 @@
 package com.restaurant.payment;
 
 import com.restaurant.customer.Customer;
+import com.restaurant.discount.PercentageDiscount;
 import com.restaurant.exception.EmptyOrderException;
 import com.restaurant.exception.InsufficientPaymentException;
 import com.restaurant.exception.InvalidPaymentException;
@@ -121,5 +122,56 @@ class CashPaymentTest {
         Order empty = new Order("O-2", order.getCustomer(), DATE);
         CashPayment cash = new CashPayment(new BigDecimal("400.00"));
         assertThrows(EmptyOrderException.class, () -> cash.pay(empty, DATE));
+    }
+
+    @Test
+    void cashOneCentShortThrowsInsufficientPaymentException() {
+        CashPayment cash = new CashPayment(new BigDecimal("359.99"));
+        assertThrows(InsufficientPaymentException.class, () -> cash.pay(order, DATE));
+    }
+
+    @Test
+    void tenderedAmountRoundedToTotalIsEnough() {
+        // 359.995 is rounded half up to 360.00
+        Payment payment = new CashPayment(new BigDecimal("359.995")).pay(order, DATE);
+        assertEquals(new BigDecimal("0.00"), payment.getChange());
+    }
+
+    @Test
+    void cashPaymentHasNoReference() {
+        Payment payment = new CashPayment(new BigDecimal("400.00")).pay(order, DATE);
+        assertTrue(payment.getReference().isEmpty());
+    }
+
+    @Test
+    void sameCashCanPayAnotherOrder() {
+        CashPayment cash = new CashPayment(new BigDecimal("400.00"));
+        cash.pay(order, DATE);
+        Order second = new Order("O-2", order.getCustomer(), DATE);
+        second.addItem(burger(), 1);
+        assertEquals(new BigDecimal("220.00"), cash.pay(second, DATE).getChange());
+    }
+
+    @Test
+    void negativeTenderedAmountThrowsInvalidPaymentException() {
+        InvalidPaymentException e = assertThrows(InvalidPaymentException.class,
+                () -> new CashPayment(new BigDecimal("-10")));
+        assertEquals("Tendered cash must be greater than zero, but was -10", e.getMessage());
+    }
+
+    @Test
+    void fullyDiscountedOrderThrowsInvalidPaymentException() {
+        order.applyDiscount(new PercentageDiscount(new BigDecimal("100")));
+        CashPayment cash = new CashPayment(new BigDecimal("10.00"));
+        InvalidPaymentException e = assertThrows(InvalidPaymentException.class, () -> cash.pay(order, DATE));
+        assertEquals("Order O-1 has a total of 0.00, so there is nothing to pay", e.getMessage());
+    }
+
+    @Test
+    void cashCoversDiscountedTotal() {
+        order.applyDiscount(new PercentageDiscount(new BigDecimal("50")));
+        Payment payment = new CashPayment(new BigDecimal("180.00")).pay(order, DATE);
+        assertEquals(new BigDecimal("180.00"), payment.getAmount());
+        assertEquals(new BigDecimal("0.00"), payment.getChange());
     }
 }

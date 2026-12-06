@@ -107,4 +107,57 @@ class MealVoucherPaymentTest {
         MealVoucherPayment payment = new MealVoucherPayment(voucher);
         assertThrows(EmptyOrderException.class, () -> payment.pay(empty, DATE));
     }
+
+    @Test
+    void paymentOfWholeBalanceLeavesZero() {
+        MealVoucher exact = new MealVoucher("MV-3", new BigDecimal("360.00"), LocalDate.of(2026, 12, 31));
+        new MealVoucherPayment(exact).pay(order, DATE);
+        assertEquals(new BigDecimal("0.00"), exact.getBalance());
+    }
+
+    @Test
+    void paymentDayAfterExpiryDateThrowsVoucherExpiredException() {
+        MealVoucherPayment payment = new MealVoucherPayment(voucher);
+        assertThrows(VoucherExpiredException.class, () -> payment.pay(order, voucher.getExpiryDate().plusDays(1)));
+    }
+
+    @Test
+    void expiredVoucherBalanceIsNotTouched() {
+        MealVoucherPayment payment = new MealVoucherPayment(voucher);
+        assertThrows(VoucherExpiredException.class, () -> payment.pay(order, LocalDate.of(2027, 1, 1)));
+        assertEquals(new BigDecimal("500.00"), voucher.getBalance());
+    }
+
+    @Test
+    void alcoholIsCheckedBeforeExpiry() {
+        order.addItem(beer(), 1);
+        MealVoucherPayment payment = new MealVoucherPayment(voucher);
+        assertThrows(PaymentNotAllowedException.class, () -> payment.pay(order, LocalDate.of(2027, 1, 1)));
+    }
+
+    @Test
+    void voucherWithZeroBalanceThrowsInsufficientPaymentException() {
+        MealVoucher empty = new MealVoucher("MV-4", BigDecimal.ZERO, LocalDate.of(2026, 12, 31));
+        MealVoucherPayment payment = new MealVoucherPayment(empty);
+        assertThrows(InsufficientPaymentException.class, () -> payment.pay(order, DATE));
+    }
+
+    @Test
+    void alcoholMessageNamesVoucherAndOrder() {
+        order.addItem(beer(), 1);
+        PaymentNotAllowedException e = assertThrows(PaymentNotAllowedException.class,
+                () -> new MealVoucherPayment(voucher).pay(order, DATE));
+        assertEquals("Meal voucher MV-100 cannot pay order O-1 because it contains alcoholic drinks", e.getMessage());
+    }
+
+    @Test
+    void getVoucherReturnsGivenVoucher() {
+        assertEquals(voucher, new MealVoucherPayment(voucher).getVoucher());
+    }
+
+    @Test
+    void payingWithoutDateThrowsInvalidPaymentException() {
+        MealVoucherPayment payment = new MealVoucherPayment(voucher);
+        assertThrows(InvalidPaymentException.class, () -> payment.pay(order, null));
+    }
 }

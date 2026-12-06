@@ -89,4 +89,57 @@ class MealVoucherTest {
         MealVoucher voucher = new MealVoucher("MV-1", BALANCE, EXPIRY);
         assertThrows(InvalidPaymentException.class, () -> voucher.redeem(BigDecimal.ZERO));
     }
+
+    @Test
+    void nullCodeThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new MealVoucher(null, BALANCE, EXPIRY));
+    }
+
+    @Test
+    void nullBalanceThrowsInvalidPaymentException() {
+        assertThrows(InvalidPaymentException.class, () -> new MealVoucher("MV-1", null, EXPIRY));
+    }
+
+    @Test
+    void voucherIsNotExpiredBeforeExpiryDate() {
+        assertFalse(new MealVoucher("MV-1", BALANCE, EXPIRY).isExpiredOn(EXPIRY.minusDays(1)));
+    }
+
+    @Test
+    void redeemingWholeBalanceLeavesZero() {
+        MealVoucher voucher = new MealVoucher("MV-1", BALANCE, EXPIRY);
+        voucher.redeem(new BigDecimal("500.00"));
+        assertEquals(new BigDecimal("0.00"), voucher.getBalance());
+    }
+
+    @Test
+    void balanceIsNotEnoughForOneCentMore() {
+        assertFalse(new MealVoucher("MV-1", BALANCE, EXPIRY).hasBalanceFor(new BigDecimal("500.01")));
+    }
+
+    @Test
+    void failedRedeemKeepsBalance() {
+        MealVoucher voucher = new MealVoucher("MV-1", BALANCE, EXPIRY);
+        assertThrows(InsufficientPaymentException.class, () -> voucher.redeem(new BigDecimal("600")));
+        assertEquals(new BigDecimal("500.00"), voucher.getBalance());
+    }
+
+    @Test
+    void insufficientBalanceMessageShowsCodeAndBalance() {
+        MealVoucher voucher = new MealVoucher("MV-1", BALANCE, EXPIRY);
+        InsufficientPaymentException e = assertThrows(InsufficientPaymentException.class,
+                () -> voucher.redeem(new BigDecimal("600.00")));
+        assertEquals("Voucher MV-1 has a balance of 500.00, which does not cover 600.00", e.getMessage());
+    }
+
+    @Test
+    void redeemingNegativeAmountThrowsInvalidPaymentException() {
+        MealVoucher voucher = new MealVoucher("MV-1", BALANCE, EXPIRY);
+        assertThrows(InvalidPaymentException.class, () -> voucher.redeem(new BigDecimal("-5")));
+    }
+
+    @Test
+    void balanceIsRoundedToTwoDecimals() {
+        assertEquals(new BigDecimal("10.01"), new MealVoucher("MV-1", new BigDecimal("10.005"), EXPIRY).getBalance());
+    }
 }

@@ -92,7 +92,7 @@ In the service, `payOrder` moves an order to PAID and `cancelOrder` moves it to 
 The cancellation date cannot be before the order date (`InvalidOrderException`).
 
 **Payment rules:**
-- *All methods*: the order must be given and not empty, and the payment date is a parameter.
+- *All methods*: the order must be given and not empty, its total must be greater than zero (a fully discounted order has nothing to pay), and the payment date is a parameter.
 - *Cash*: the tendered amount must cover the total, otherwise `InsufficientPaymentException`; the difference is returned as change.
 - *Credit card*:
   - the card must not be expired on the payment date (it is valid until the last day of its expiry month), otherwise `CardExpiredException`;
