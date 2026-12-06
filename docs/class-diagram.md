@@ -285,3 +285,214 @@ stateDiagram-v2
 
 An empty order cannot be paid (`EmptyOrderException`). Any change, payment or
 cancellation of a paid or cancelled order throws `InvalidOrderStateException`.
+
+## Discount
+
+A `DiscountPolicy` decides how much discount an order gets (**Strategy**
+pattern); the order only knows the interface. `NoDiscount` is the default
+policy of every new order (**Null Object**), so the total never has to check
+for a missing policy. `BestDiscount` is itself a policy that holds other
+policies and gives the largest of their discounts (**Composite**). The two
+package-private helpers keep the shared rules in one place.
+
+```mermaid
+classDiagram
+    direction TB
+
+    class DiscountPolicy {
+        <<interface>>
+        +discountFor(Order order) BigDecimal
+    }
+
+    class NoDiscount {
+        +NoDiscount INSTANCE$
+        -NoDiscount()
+        +discountFor(Order order) BigDecimal
+    }
+
+    class PercentageDiscount {
+        -BigDecimal percentage
+        +PercentageDiscount(BigDecimal percentage)
+        +discountFor(Order order) BigDecimal
+        +getPercentage() BigDecimal
+    }
+
+    class WeekdayCategoryDiscount {
+        -DayOfWeek day
+        -MenuCategory category
+        -BigDecimal percentage
+        +WeekdayCategoryDiscount(DayOfWeek day, MenuCategory category, BigDecimal percentage)
+        +discountFor(Order order) BigDecimal
+        +getDay() DayOfWeek
+        +getCategory() MenuCategory
+        +getPercentage() BigDecimal
+    }
+
+    class BestDiscount {
+        -List~DiscountPolicy~ policies
+        +BestDiscount(DiscountPolicy... policies)
+        +discountFor(Order order) BigDecimal
+        +getPolicies() List~DiscountPolicy~
+    }
+
+    class Percentages {
+        <<utility>>
+        ~requireValid(BigDecimal percentage) BigDecimal$
+        ~of(BigDecimal amount, BigDecimal percentage) BigDecimal$
+    }
+
+    class PolicyChecks {
+        <<utility>>
+        ~requireOrder(Order order) Order$
+    }
+
+    DiscountPolicy <|.. NoDiscount
+    DiscountPolicy <|.. PercentageDiscount
+    DiscountPolicy <|.. WeekdayCategoryDiscount
+    DiscountPolicy <|.. BestDiscount
+    BestDiscount "1" o-- "1..*" DiscountPolicy : policies
+    PercentageDiscount ..> Percentages
+    WeekdayCategoryDiscount ..> Percentages
+    DiscountPolicy ..> Order : reads
+    Order --> DiscountPolicy : discountPolicy
+
+    note for BestDiscount "Composite: a policy made of policies;\ngives the largest discount, never the sum"
+    note for NoDiscount "Null Object: default policy of a new order"
+```
+
+All policies throw `InvalidOrderException` for a missing order, and the
+percentage policies throw `InvalidDiscountException` for a percentage that is
+missing, not above 0 or above 100. `WeekdayCategoryDiscount` takes the day
+from the order date, so it never reads the system clock.
+
+## Payment
+
+A `PaymentMethod` pays an order (**Strategy** pattern). `AbstractPaymentMethod`
+fixes the steps of `pay(order, date)` (**Template Method**): it checks the
+order and the date, refuses an empty order or a zero total, and then calls
+the `charge(...)` step of the subclass. A successful payment returns an
+immutable `Payment` receipt; it does not change the order status, which is
+the job of `OrderService`.
+
+```mermaid
+classDiagram
+    direction TB
+
+    class PaymentMethod {
+        <<interface>>
+        +pay(Order order, LocalDate date) Payment
+        +getType() PaymentType
+    }
+
+    class AbstractPaymentMethod {
+        <<abstract>>
+        +pay(Order order, LocalDate date) Payment
+        #charge(Order order, BigDecimal amount, LocalDate date) Payment*
+    }
+
+    class CashPayment {
+        -BigDecimal tenderedAmount
+        +CashPayment(BigDecimal tenderedAmount)
+        #charge(Order order, BigDecimal amount, LocalDate date) Payment
+        +getType() PaymentType
+        +getTenderedAmount() BigDecimal
+    }
+
+    class CreditCardPayment {
+        +CreditCardPayment(CreditCard card)
+        #charge(Order order, BigDecimal amount, LocalDate date) Payment
+        +getType() PaymentType
+        +getCard() CreditCard
+    }
+
+    class MealVoucherPayment {
+        +MealVoucherPayment(MealVoucher voucher)
+        #charge(Order order, BigDecimal amount, LocalDate date) Payment
+        +getType() PaymentType
+        +getVoucher() MealVoucher
+    }
+
+    class CreditCard {
+        -String holderName
+        -String number
+        -YearMonth expiry
+        -BigDecimal creditLimit
+        -BigDecimal availableLimit
+        +CreditCard(String holderName, String number, YearMonth expiry, BigDecimal creditLimit)
+        +hasAvailableLimitFor(BigDecimal amount) boolean
+        +isExpiredOn(LocalDate date) boolean
+        +charge(BigDecimal amount) void
+        +getMaskedNumber() String
+        +getHolderName() String
+        +getExpiry() YearMonth
+        +getCreditLimit() BigDecimal
+        +getAvailableLimit() BigDecimal
+    }
+
+    class MealVoucher {
+        -String code
+        -BigDecimal balance
+        -LocalDate expiryDate
+        +MealVoucher(String code, BigDecimal balance, LocalDate expiryDate)
+        +isExpiredOn(LocalDate date) boolean
+        +hasBalanceFor(BigDecimal amount) boolean
+        +redeem(BigDecimal amount) void
+        +getCode() String
+        +getBalance() BigDecimal
+        +getExpiryDate() LocalDate
+    }
+
+    class Payment {
+        <<immutable>>
+        -String orderId
+        -PaymentType type
+        -BigDecimal amount
+        -LocalDate date
+        -BigDecimal change
+        -String reference
+        +Payment(String orderId, PaymentType type, BigDecimal amount, LocalDate date)
+        +Payment(String orderId, PaymentType type, BigDecimal amount, LocalDate date, BigDecimal change)
+        +withReference(String newReference) Payment
+        +getReference() Optional~String~
+        +getOrderId() String
+        +getType() PaymentType
+        +getAmount() BigDecimal
+        +getDate() LocalDate
+        +getChange() BigDecimal
+    }
+
+    class PaymentType {
+        <<enumeration>>
+        CASH
+        CREDIT_CARD
+        MEAL_VOUCHER
+    }
+
+    PaymentMethod <|.. AbstractPaymentMethod
+    AbstractPaymentMethod <|-- CashPayment
+    AbstractPaymentMethod <|-- CreditCardPayment
+    AbstractPaymentMethod <|-- MealVoucherPayment
+    CreditCardPayment "1" --> "1" CreditCard : card
+    MealVoucherPayment "1" --> "1" MealVoucher : voucher
+    PaymentMethod ..> Payment : creates
+    PaymentMethod ..> Order : pays
+    Payment --> PaymentType : type
+
+    note for AbstractPaymentMethod "Template Method: pay() checks order, date,\nempty order and zero total, then calls charge()"
+```
+
+Payment rules and their exceptions:
+
+| Method | Rule | Exception |
+|---|---|---|
+| all | order and date given | `InvalidPaymentException` |
+| all | order not empty | `EmptyOrderException` |
+| all | total greater than zero | `InvalidPaymentException` |
+| cash | tendered amount covers the total | `InsufficientPaymentException` |
+| credit card | card not expired on the payment date | `CardExpiredException` |
+| credit card | available limit covers the total | `CardLimitExceededException` |
+| meal voucher | order has no alcoholic drink | `PaymentNotAllowedException` |
+| meal voucher | voucher not expired on the payment date | `VoucherExpiredException` |
+| meal voucher | balance covers the total | `InsufficientPaymentException` |
+
+A failed payment leaves the card limit and the voucher balance unchanged.
