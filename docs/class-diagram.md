@@ -12,6 +12,58 @@ Notation:
   (the parts live only inside the whole), `o--` aggregation (the whole keeps
   the parts), `-->` association, `..>` uses or creates.
 
+## Overview
+
+How the parts work together, without fields and methods. Each part is shown
+in detail in its own section below.
+
+```mermaid
+classDiagram
+    direction LR
+
+    OrderService --> Menu
+    OrderService --> OrderRepository
+    OrderService --> PaymentRepository
+    OrderService --> OrderIdGenerator
+    OrderService --> OrderEventPublisher
+    OrderService ..> PaymentMethod
+    Menu o-- MenuItem
+    MenuItem <|-- Food
+    MenuItem <|-- Drink
+    MenuItem <|-- Dessert
+    MenuItemFactory ..> MenuItem
+    OrderRepository ..> Order
+    Order --> Customer
+    Order *-- OrderLine
+    OrderLine --> MenuItem
+    Order --> OrderState
+    Order --> DiscountPolicy
+    DiscountPolicy <|.. NoDiscount
+    DiscountPolicy <|.. PercentageDiscount
+    DiscountPolicy <|.. WeekdayCategoryDiscount
+    DiscountPolicy <|.. BestDiscount
+    PaymentMethod <|.. AbstractPaymentMethod
+    AbstractPaymentMethod <|-- CashPayment
+    AbstractPaymentMethod <|-- CreditCardPayment
+    AbstractPaymentMethod <|-- MealVoucherPayment
+    PaymentMethod ..> Payment
+    PaymentRepository ..> Payment
+    OrderEventPublisher o-- OrderEventListener
+    OrderEventListener <|.. SalesReport
+```
+
+| Pattern | Where |
+|---|---|
+| Template Method | `MenuItem.getPrice()`, `AbstractPaymentMethod.pay()` |
+| Factory | `MenuItemFactory` |
+| State | `OrderState` and its three states |
+| Strategy | `DiscountPolicy`, `PaymentMethod` |
+| Null Object | `NoDiscount` |
+| Composite | `BestDiscount` |
+| Repository | `OrderRepository`, `PaymentRepository` |
+| Observer | `OrderEventPublisher`, `OrderEventListener`, `SalesReport` |
+| Dependency Injection | `OrderService` constructor |
+
 ## Menu
 
 `MenuItem` is the abstract base of everything that can be ordered. Its
@@ -496,3 +548,199 @@ Payment rules and their exceptions:
 | meal voucher | balance covers the total | `InsufficientPaymentException` |
 
 A failed payment leaves the card limit and the voucher balance unchanged.
+
+## Service, repositories, events and sales report
+
+`OrderService` is the entry point of the use cases. It gets every
+collaborator through its constructor (**Dependency Injection**) and only
+depends on interfaces such as `OrderRepository`, `PaymentRepository`,
+`OrderIdGenerator` and `PaymentMethod` (**Dependency Inversion**). The
+repositories hide where orders and payments are kept (**Repository**); the
+in-memory versions are enough for the tests. After a payment or a
+cancellation the service publishes an `OrderEvent`; `SalesReport` listens to
+these events and keeps the revenue per day (**Observer**), so the service
+does not know the report exists.
+
+```mermaid
+classDiagram
+    direction TB
+
+    class OrderService {
+        -Menu menu
+        -OrderRepository orderRepository
+        -PaymentRepository paymentRepository
+        -OrderIdGenerator orderIdGenerator
+        -OrderEventPublisher eventPublisher
+        +OrderService(Menu menu, OrderRepository orderRepository, OrderIdGenerator orderIdGenerator)
+        +OrderService(Menu menu, OrderRepository orderRepository, OrderIdGenerator orderIdGenerator, OrderEventPublisher eventPublisher)
+        +OrderService(Menu menu, OrderRepository orderRepository, PaymentRepository paymentRepository, OrderIdGenerator orderIdGenerator, OrderEventPublisher eventPublisher)
+        +getMenu() List~MenuItem~
+        +createOrder(Customer customer, LocalDate orderDate) Order
+        +addItem(String orderId, String itemId, int quantity) Order
+        +removeItem(String orderId, String itemId) Order
+        +removeItem(String orderId, String itemId, int quantity) Order
+        +getOrderTotal(String orderId) BigDecimal
+        +getOrdersOf(String customerId) List~Order~
+        +payOrder(String orderId, PaymentMethod method, LocalDate date) Payment
+        +getPaymentFor(String orderId) Payment
+        +cancelOrder(String orderId, LocalDate cancellationDate) Order
+    }
+
+    class OrderRepository {
+        <<interface>>
+        +save(Order order) void
+        +findById(String orderId) Order
+        +existsById(String orderId) boolean
+        +findAll() List~Order~
+        +findByCustomer(String customerId) List~Order~
+    }
+
+    class InMemoryOrderRepository {
+        -Map orders
+    }
+
+    class PaymentRepository {
+        <<interface>>
+        +save(Payment payment) void
+        +findByOrderId(String orderId) Optional~Payment~
+        +findAll() List~Payment~
+    }
+
+    class InMemoryPaymentRepository {
+        -Map payments
+    }
+
+    class OrderEventPublisher {
+        -List~OrderEventListener~ listeners
+        +subscribe(OrderEventListener listener) boolean
+        +unsubscribe(OrderEventListener listener) boolean
+        +publish(OrderEvent event) void
+        +getListeners() List~OrderEventListener~
+    }
+
+    class OrderEventListener {
+        <<interface>>
+        +onOrderEvent(OrderEvent event) void
+    }
+
+    class OrderEvent {
+        <<immutable>>
+        -String orderId
+        -OrderEventType type
+        -LocalDate date
+        -BigDecimal amount
+        +OrderEvent(String orderId, OrderEventType type, LocalDate date, BigDecimal amount)
+        +getOrderId() String
+        +getType() OrderEventType
+        +getDate() LocalDate
+        +getAmount() BigDecimal
+    }
+
+    class OrderEventType {
+        <<enumeration>>
+        ORDER_PAID
+        ORDER_CANCELLED
+    }
+
+    class SalesReport {
+        -SortedMap revenueByDate
+        -int paidOrderCount
+        -int cancelledOrderCount
+        +onOrderEvent(OrderEvent event) void
+        +getRevenueOn(LocalDate date) BigDecimal
+        +getRevenueBetween(LocalDate from, LocalDate to) BigDecimal
+        +getTotalRevenue() BigDecimal
+        +getDailyRevenue() Map
+        +getPaidOrderCount() int
+        +getCancelledOrderCount() int
+    }
+
+    OrderService --> Menu : menu
+    OrderService --> OrderRepository : orderRepository
+    OrderService --> PaymentRepository : paymentRepository
+    OrderService --> OrderIdGenerator : orderIdGenerator
+    OrderService --> OrderEventPublisher : eventPublisher
+    OrderService ..> PaymentMethod : uses
+    OrderService ..> Order : creates
+    OrderRepository <|.. InMemoryOrderRepository
+    PaymentRepository <|.. InMemoryPaymentRepository
+    OrderRepository ..> Order : stores
+    PaymentRepository ..> Payment : stores
+    OrderEventPublisher "1" o-- "0..*" OrderEventListener : listeners
+    OrderEventPublisher ..> OrderEvent : publishes
+    OrderEventListener <|.. SalesReport
+    OrderEvent --> OrderEventType : type
+
+    note for OrderEventPublisher "Observer: the publisher only knows the\nlistener interface, not the report"
+    note for OrderService "Collaborators come in through the constructor;\nthe short constructors use in-memory defaults"
+```
+
+What happens when an order is paid:
+
+```mermaid
+sequenceDiagram
+    actor Caller
+    participant S as OrderService
+    participant OR as OrderRepository
+    participant O as Order
+    participant M as PaymentMethod
+    participant PR as PaymentRepository
+    participant P as OrderEventPublisher
+    participant R as SalesReport
+
+    Caller->>S: payOrder(orderId, method, date)
+    S->>OR: findById(orderId)
+    OR-->>S: order
+    S->>O: getStatus()
+    Note over S: not OPEN: InvalidOrderStateException, nothing is charged
+    S->>M: pay(order, date)
+    Note over M: rule broken: PaymentException, order stays OPEN
+    M-->>S: payment
+    S->>O: markAsPaid()
+    S->>OR: save(order)
+    S->>PR: save(payment)
+    S->>P: publish(ORDER_PAID event)
+    P->>R: onOrderEvent(event)
+    S-->>Caller: payment
+```
+
+## Exception hierarchy
+
+All exceptions are unchecked. The two base classes are abstract, so code can
+catch a whole group but always throws a specific exception.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class RuntimeException
+    class RestaurantException {
+        <<abstract>>
+    }
+    class PaymentException {
+        <<abstract>>
+    }
+
+    RuntimeException <|-- RestaurantException
+    RestaurantException <|-- MenuItemNotFoundException
+    RestaurantException <|-- DuplicateMenuItemException
+    RestaurantException <|-- InvalidMenuItemException
+    RestaurantException <|-- ItemUnavailableException
+    RestaurantException <|-- InvalidCustomerException
+    RestaurantException <|-- InvalidOrderException
+    RestaurantException <|-- InvalidQuantityException
+    RestaurantException <|-- AgeRestrictionException
+    RestaurantException <|-- InvalidDiscountException
+    RestaurantException <|-- OrderNotFoundException
+    RestaurantException <|-- ItemNotInOrderException
+    RestaurantException <|-- InvalidOrderStateException
+    RestaurantException <|-- EmptyOrderException
+    RestaurantException <|-- InvalidReportException
+    RestaurantException <|-- PaymentException
+    PaymentException <|-- InvalidPaymentException
+    PaymentException <|-- InsufficientPaymentException
+    PaymentException <|-- CardExpiredException
+    PaymentException <|-- CardLimitExceededException
+    PaymentException <|-- VoucherExpiredException
+    PaymentException <|-- PaymentNotAllowedException
+```

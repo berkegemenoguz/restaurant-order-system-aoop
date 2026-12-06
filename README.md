@@ -33,6 +33,13 @@ The CI run uploads the same report as the `jacoco-report` artifact.
 "neither paid nor cancelled" case in `SalesReport.onOrderEvent`: `OrderEventType`
 has only these two values, so no test can create a third kind of event.
 
+## Class diagram
+
+[docs/class-diagram.md](docs/class-diagram.md) has the UML class diagrams of every
+package (with fields and methods), an overview, the order life cycle, the
+payment sequence and the exception hierarchy. They are written in Mermaid, so
+GitHub draws them from the text.
+
 ## Domain
 
 | Entity | Description |
