@@ -580,3 +580,46 @@ simply be paid again with another method
   the Java library does. Every input that comes from the restaurant's
   domain, including a `null` customer, item, date or payment method, is
   reported with one of the project's exceptions.
+
+### 3.4 Where each exception is thrown and which test throws it
+
+The table lists every concrete exception: the rule it reports, the classes
+that throw it and one test that throws it. The last column counts the
+`assertThrows` checks in the test classes that expect exactly this
+exception (a parameterized test is counted once).
+
+| Exception | Thrown when | Thrown in | Example test | Checks |
+|---|---|---|---|---|
+| `MenuItemNotFoundException` | no menu item has the given id | `Menu` (find, remove, mark available or unavailable); reached through `OrderService.addItem` | `MenuTest.findByUnknownIdThrowsMenuItemNotFoundException` | 12 |
+| `DuplicateMenuItemException` | an item with the same id is already on the menu | `Menu.addItem` | `MenuTest.addingDuplicateIdThrowsDuplicateMenuItemException` | 3 |
+| `InvalidMenuItemException` | item data is wrong: blank id or name, price not above zero, zero preparation time or volume, missing item or category | `MenuItem`, `Food`, `Drink`, `Menu`, `MenuItemFactory`, `OrderLine` | `FoodTest.zeroPreparationTimeThrowsInvalidMenuItemException` | 24 |
+| `ItemUnavailableException` | the item is on the menu but marked as unavailable | `OrderService.addItem` | `OrderServiceAvailabilityTest.addingUnavailableItemThrowsItemUnavailableException` | 4 |
+| `InvalidCustomerException` | blank customer id or name, missing birth date, an age asked for a missing date or a date before the birth date, an order without a customer | `Customer`, `Order`, `InMemoryOrderRepository.findByCustomer` | `CustomerTest.blankIdThrowsInvalidCustomerException` | 15 |
+| `AgeRestrictionException` | a customer under 18 on the order date orders an alcoholic drink | `Order.addItem` | `OrderTest.minorOrderingAlcoholicDrinkThrowsAgeRestrictionException` | 5 |
+| `InvalidOrderException` | blank order id, missing order or order date, a cancellation date that is missing or before the order date, a missing order given to a discount policy, a negative event amount, a wrong prefix or start for the id generator | `Order`, `OrderService.cancelOrder`, `SequentialOrderIdGenerator`, `PolicyChecks`, `OrderEvent`, both repositories | `OrderServiceCancelTest.cancellationDateBeforeOrderDateThrowsInvalidOrderException` | 28 |
+| `InvalidQuantityException` | a quantity that is not positive, or more than ordered when removing | `Order`, `OrderLine` | `OrderTest.addItemWithZeroQuantityThrowsInvalidQuantityException` | 13 |
+| `OrderNotFoundException` | no order has the given id | `InMemoryOrderRepository.findById`; reached by every `OrderService` operation on an order | `OrderServiceTest.totalOfUnknownOrderThrowsOrderNotFoundException` | 9 |
+| `ItemNotInOrderException` | removing an item that is not in the order | `Order.removeItem` | `OrderTest.removeItemNotInOrderThrowsItemNotInOrderException` | 4 |
+| `InvalidOrderStateException` | changing, paying or cancelling an order that is already paid or cancelled; asking for the receipt of an unpaid order | `ClosedOrderState`, `OrderService.payOrder`, `OrderService.getPaymentFor` | `OrderStateTest.cancellingPaidOrderThrowsInvalidOrderStateException` | 31 |
+| `EmptyOrderException` | paying an order without items | `OpenOrderState.markAsPaid`, `AbstractPaymentMethod.pay` | `OrderServicePaymentFailureTest.payingEmptyOrderThrowsEmptyOrderException` | 7 |
+| `InvalidDiscountException` | a missing policy; a percentage that is missing, not above 0 or above 100; a missing day or category; a best discount without policies; a policy that gives no value or a negative one | `Order`, `Percentages`, `WeekdayCategoryDiscount`, `BestDiscount` | `PercentageDiscountTest.percentageAboveHundredThrowsInvalidDiscountException` | 16 |
+| `InvalidReportException` | a missing date, or a period that starts after it ends | `SalesReport` | `SalesReportTest.revenueBetweenWithStartAfterEndThrowsInvalidReportException` | 4 |
+| `InvalidPaymentException` | a missing order, date or payment method; a total of zero; wrong card, voucher or receipt data (for example a card number without 16 digits); a tendered amount that is not positive; a second receipt for the same order | `AbstractPaymentMethod`, `CashPayment`, `CreditCard`, `CreditCardPayment`, `MealVoucher`, `MealVoucherPayment`, `Payment`, `InMemoryPaymentRepository`, `OrderService.payOrder` | `CreditCardTest.numberWithFifteenDigitsThrowsInvalidPaymentException` | 53 |
+| `InsufficientPaymentException` | the tendered cash or the voucher balance does not cover the total | `CashPayment`, `MealVoucher.redeem` | `CashPaymentTest.notEnoughCashThrowsInsufficientPaymentException` | 13 |
+| `CardExpiredException` | the card is expired on the payment date | `CreditCardPayment` | `CreditCardPaymentTest.expiredCardThrowsCardExpiredException` | 6 |
+| `CardLimitExceededException` | the available limit is lower than the total | `CreditCard.charge` | `CreditCardTest.chargeAboveAvailableLimitThrowsCardLimitExceededException` | 8 |
+| `VoucherExpiredException` | the voucher is expired on the payment date | `MealVoucherPayment` | `MealVoucherPaymentTest.expiredVoucherThrowsVoucherExpiredException` | 4 |
+| `PaymentNotAllowedException` | a meal voucher is used for an order with an alcoholic drink | `MealVoucherPayment` | `MealVoucherPaymentTest.orderWithAlcoholThrowsPaymentNotAllowedException` | 5 |
+
+The assignment asks that every exception is thrown by at least one test.
+Besides the tests above, `EveryExceptionIsThrownTest` makes this a rule the
+build checks:
+
+- a parameterized test has one scenario per exception; each scenario breaks
+  one rule through the public classes and checks that exactly that
+  exception (not a subclass or a base) is thrown with a message that is not
+  blank;
+- a second test reads the compiled classes of the `exception` package, finds
+  every concrete subclass of `RestaurantException` and compares the list
+  with the scenarios. If someone adds a new exception and forgets to throw
+  it in a test, the build fails.
