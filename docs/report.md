@@ -1,11 +1,9 @@
 # Restaurant Ordering System: Final Project Report
 
-| | |
-|---|---|
-| Course | Advanced Object-Oriented Programming |
-| Project | Topic 1, Restaurant ordering |
-| Student | Berk Egemen Oğuz |
-| Repository | <https://github.com/berkegemenoguz/restaurant-order-system-aoop> |
+**Course:** Advanced Object-Oriented Programming\
+**Project:** Topic 1, Restaurant ordering\
+**Student:** Berk Egemen Oğuz\
+**Repository:** <https://github.com/berkegemenoguz/restaurant-order-system-aoop>
 
 ## Introduction
 
@@ -33,14 +31,14 @@ assignment is answered in the code.
 
 ### The project in numbers
 
-| | |
+| Item | Value |
 |---|---|
 | Language and tools | Java 17, Maven, JUnit 5, JaCoCo, GitHub Actions |
 | Production code | 67 classes, interfaces and enums in 11 packages |
 | Exceptions | 2 abstract base exceptions and 20 concrete exceptions, all unchecked |
 | Tests | 606 tests in 40 test classes, all passing |
 | Coverage | 100% of lines and methods, 99.6% of branches (the one branch left cannot be reached, see section 5) |
-| History | 81 commits from 25 November to 7 December 2026 |
+| History | 89 commits from 25 November to 7 December 2026 |
 
 ## Requirement mapping
 
@@ -139,7 +137,8 @@ members are underlined. The same diagrams are kept as Mermaid text in
 
 The code is split into packages by domain concept. `OrderService` is at
 the top and uses the other packages; the domain packages never use the
-service, and every package uses `exception` for its errors.
+service, and every package except `common` reports its errors with the
+classes of `exception`.
 
 | Package | What it holds | Uses |
 |---|---|---|
@@ -156,10 +155,8 @@ service, and every package uses `exception` for its errors.
 | `exception` | the exception hierarchy (section 3) | — |
 
 `order` and `discount` use each other on purpose: an order keeps a
-`DiscountPolicy`, and a policy reads the order to work out the discount.
-Only the `DiscountPolicy` interface and the public reading methods of
-`Order` are involved, so neither package depends on how the other one is
-built.
+`DiscountPolicy`, and a policy reads the order to work out the discount
+(section 4.6 explains why this is acceptable).
 
 ### 1.3 Classes
 
@@ -840,6 +837,11 @@ in the same commit as its test:
 
 ### 5.6 What was designed or changed to make the code testable
 
+Most of these choices were part of the design from the first commits,
+because the rules of the assignment (dates as parameters, every method
+tested when it works and when it fails) cannot be met without them. The
+tests then led to the changes described in section 5.4.
+
 - **Dates are parameters.** `createOrder`, `payOrder` and `cancelOrder` take
   the date, a customer's age is asked for a given date, cards and vouchers
   are checked against the payment date, and the weekday discount uses the
@@ -867,3 +869,17 @@ in the same commit as its test:
   `CreditCard.getAvailableLimit()`, `MealVoucher.getBalance()` and
   `Order.getStatus()` let a test prove that a failed operation changed
   nothing.
+
+## Appendix: running the tests
+
+The project needs Java 17 and Maven. From the project folder:
+
+```
+mvn test
+```
+
+runs all 606 tests. The coverage report is then in
+`target/site/jacoco/index.html`, and the result of every test class is in
+`target/surefire-reports`. The diagrams are in `docs/class-diagram.md`
+(Mermaid) and `docs/images` (PNG), and the test matrix is in
+`docs/test-matrix.md`.
