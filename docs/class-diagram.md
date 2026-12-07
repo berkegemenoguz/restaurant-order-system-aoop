@@ -12,6 +12,22 @@ Notation:
   (the parts live only inside the whole), `o--` aggregation (the whole keeps
   the parts), `-->` association, `..>` uses or creates.
 
+The same diagrams are also drawn as images in [docs/images](images/), for the
+report and for viewers that do not draw Mermaid. In the images a parameter is
+shown by its type only, abstract members are in italics and static members are
+underlined.
+
+| Image | Shows |
+|---|---|
+| [overview.png](images/overview.png) | packages, classes and their relations |
+| [menu.png](images/menu.png) | menu items and the factory |
+| [order.png](images/order.png) | the order, its states and the customer |
+| [discount.png](images/discount.png) | discount policies |
+| [payment.png](images/payment.png) | payment methods and receipts |
+| [service.png](images/service.png) | the service and the repositories |
+| [events.png](images/events.png) | order events and the sales report |
+| [exceptions.png](images/exceptions.png) | the exception hierarchy |
+
 ## Overview
 
 How the parts work together, without fields and methods. Each part is shown
