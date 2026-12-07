@@ -7,6 +7,7 @@ import com.restaurant.event.OrderEventType;
 import com.restaurant.exception.AgeRestrictionException;
 import com.restaurant.exception.EmptyOrderException;
 import com.restaurant.exception.InvalidCustomerException;
+import com.restaurant.exception.InvalidDiscountException;
 import com.restaurant.exception.InvalidOrderException;
 import com.restaurant.exception.InvalidOrderStateException;
 import com.restaurant.exception.InvalidPaymentException;
@@ -47,6 +48,19 @@ import java.util.Objects;
  * When an order is paid or cancelled, the service publishes an {@link OrderEvent} through
  * its {@link OrderEventPublisher}; listeners subscribed to that publisher are
  * notified without the service knowing them (Observer pattern).
+ * <p>
+ * Every method checks its rules before it changes anything, so a method that
+ * throws leaves the orders, the stored payments and the payment methods as they
+ * were, and publishes no event. Dates are always parameters; the service never
+ * reads the system clock. The service is not thread-safe.
+ * <pre>{@code
+ * OrderService service = new OrderService(menu, new InMemoryOrderRepository(),
+ *         new SequentialOrderIdGenerator());
+ * Order order = service.createOrder(customer, LocalDate.of(2026, 12, 4));
+ * service.addItem(order.getId(), "F-1", 2);
+ * Payment receipt = service.payOrder(order.getId(), new CashPayment(new BigDecimal("500")),
+ *         LocalDate.of(2026, 12, 4));
+ * }</pre>
  */
 public class OrderService {
 
@@ -60,6 +74,9 @@ public class OrderService {
      * Creates a service whose events have no listeners and whose payments are
      * kept in memory.
      *
+     * @param menu             the menu that orders are taken from
+     * @param orderRepository  where orders are stored
+     * @param orderIdGenerator gives the id of each new order
      * @throws NullPointerException if a dependency is missing
      * @see #OrderService(Menu, OrderRepository, PaymentRepository, OrderIdGenerator, OrderEventPublisher)
      */
@@ -70,6 +87,10 @@ public class OrderService {
     /**
      * Creates a service whose payments are kept in memory.
      *
+     * @param menu             the menu that orders are taken from
+     * @param orderRepository  where orders are stored
+     * @param orderIdGenerator gives the id of each new order
+     * @param eventPublisher   receives the order events and passes them to its listeners
      * @throws NullPointerException if a dependency is missing
      * @see #OrderService(Menu, OrderRepository, PaymentRepository, OrderIdGenerator, OrderEventPublisher)
      */
@@ -79,6 +100,9 @@ public class OrderService {
     }
 
     /**
+     * Creates a service with all of its collaborators. The other constructors
+     * call this one.
+     *
      * @param menu              the menu that orders are taken from
      * @param orderRepository   where orders are stored
      * @param paymentRepository where the payments of paid orders are stored
@@ -97,7 +121,10 @@ public class OrderService {
     }
 
     /**
-     * Returns the items on the menu as a read-only list.
+     * Returns the items on the menu, in the order they were added.
+     *
+     * @return a read-only list of every item on the menu, including the items
+     *         that are marked as unavailable at the moment
      */
     public List<MenuItem> getMenu() {
         return menu.getItems();
@@ -120,9 +147,14 @@ public class OrderService {
 
     /**
      * Adds the given quantity of a menu item to an order. Only items that are
-     * available on the menu can be ordered.
+     * available on the menu can be ordered. If the item is already in the
+     * order, its quantity is increased instead of adding a second line.
      *
+     * @param orderId  the order to change
+     * @param itemId   the id of the menu item, for example {@code "F-1"}
+     * @param quantity how many to add; must be positive
      * @return the updated order
+     * @throws InvalidOrderException      if the order id is {@code null} or blank
      * @throws OrderNotFoundException     if no order has this id
      * @throws MenuItemNotFoundException  if the menu has no item with this id
      * @throws ItemUnavailableException   if the item is marked as unavailable on the menu
@@ -142,9 +174,12 @@ public class OrderService {
     }
 
     /**
-     * Removes the whole line of an item from an order.
+     * Removes the whole line of an item from an order, whatever its quantity.
      *
+     * @param orderId the order to change
+     * @param itemId  the id of the menu item to remove
      * @return the updated order
+     * @throws InvalidOrderException      if the order id is {@code null} or blank
      * @throws OrderNotFoundException     if no order has this id
      * @throws ItemNotInOrderException    if the item is not in the order
      * @throws InvalidOrderStateException if the order is not open
@@ -157,9 +192,14 @@ public class OrderService {
     }
 
     /**
-     * Removes the given quantity of an item from an order.
+     * Removes the given quantity of an item from an order. When the whole
+     * quantity is removed, the line is removed too.
      *
+     * @param orderId  the order to change
+     * @param itemId   the id of the menu item
+     * @param quantity how many to remove; must be positive and at most the ordered quantity
      * @return the updated order
+     * @throws InvalidOrderException      if the order id is {@code null} or blank
      * @throws OrderNotFoundException     if no order has this id
      * @throws ItemNotInOrderException    if the item is not in the order
      * @throws InvalidQuantityException   if the quantity is not positive or more than ordered
@@ -174,9 +214,14 @@ public class OrderService {
 
     /**
      * Returns the amount to pay for an order: the subtotal minus the discount
-     * of its discount policy, rounded to 2 decimals.
+     * of its discount policy, rounded to 2 decimals. The discount is never
+     * more than the subtotal, so the total is never negative.
      *
-     * @throws OrderNotFoundException if no order has this id
+     * @param orderId the order
+     * @return the total of the order; {@code 0.00} for an empty order
+     * @throws InvalidOrderException    if the order id is {@code null} or blank
+     * @throws OrderNotFoundException   if no order has this id
+     * @throws InvalidDiscountException if the discount policy returns a missing or negative discount
      */
     public BigDecimal getOrderTotal(String orderId) {
         return orderRepository.findById(orderId).getTotal();
@@ -184,9 +229,11 @@ public class OrderService {
 
     /**
      * Returns all orders of a customer (open, paid and cancelled) in the order
-     * they were created, as a read-only list. A customer without orders gets
-     * an empty list.
+     * they were created.
      *
+     * @param customerId the id of the customer
+     * @return a read-only list of the customer's orders; an empty list, never
+     *         {@code null}, for a customer without orders
      * @throws InvalidCustomerException if the customer id is {@code null} or blank
      */
     public List<Order> getOrdersOf(String customerId) {
@@ -210,11 +257,16 @@ public class OrderService {
      * @param method  how the order is paid (cash, credit card, meal voucher, ...)
      * @param date    the payment date; the system clock is never read
      * @return the receipt of the payment
+     * @throws InvalidOrderException      if the order id is {@code null} or blank
      * @throws OrderNotFoundException     if no order has this id
      * @throws InvalidOrderStateException if the order is not open
-     * @throws InvalidPaymentException   if the payment method or the date is missing
+     * @throws InvalidPaymentException    if the payment method or the date is missing, or the
+     *                                    total is zero (a fully discounted order has nothing to pay)
      * @throws EmptyOrderException        if the order has no items
-     * @throws PaymentException           if the payment method rejects the payment
+     * @throws PaymentException           if the payment method rejects the payment, for example
+     *                                    {@code InsufficientPaymentException}, {@code CardExpiredException},
+     *                                    {@code CardLimitExceededException}, {@code VoucherExpiredException}
+     *                                    or {@code PaymentNotAllowedException}
      */
     public Payment payOrder(String orderId, PaymentMethod method, LocalDate date) {
         Order order = orderRepository.findById(orderId);
@@ -238,8 +290,9 @@ public class OrderService {
      *
      * @param orderId the paid order
      * @return the payment that was made for the order
+     * @throws InvalidOrderException      if the order id is {@code null} or blank
      * @throws OrderNotFoundException     if no order has this id
-     * @throws InvalidOrderStateException if the order is not paid, so it has no payment
+     * @throws InvalidOrderStateException if the order is open or cancelled, so it has no payment
      */
     public Payment getPaymentFor(String orderId) {
         Order order = orderRepository.findById(orderId);
@@ -260,7 +313,8 @@ public class OrderService {
      *                         never read, and the date cannot be before the order date
      * @return the cancelled order
      * @throws OrderNotFoundException     if no order has this id
-     * @throws InvalidOrderException      if the date is missing or before the order date
+     * @throws InvalidOrderException      if the order id is {@code null} or blank, or the
+     *                                    date is missing or before the order date
      * @throws InvalidOrderStateException if the order is already paid or cancelled
      */
     public Order cancelOrder(String orderId, LocalDate cancellationDate) {

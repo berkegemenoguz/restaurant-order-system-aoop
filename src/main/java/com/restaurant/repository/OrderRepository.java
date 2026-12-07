@@ -28,6 +28,7 @@ public interface OrderRepository {
     /**
      * Returns the order with the given id.
      *
+     * @throws InvalidOrderException  if the id is {@code null} or blank
      * @throws OrderNotFoundException if no order has this id
      */
     Order findById(String orderId);
