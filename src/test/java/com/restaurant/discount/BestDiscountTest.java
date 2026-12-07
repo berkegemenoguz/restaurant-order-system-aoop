@@ -151,7 +151,8 @@ class BestDiscountTest {
     @Test
     void equalDiscountsAreGivenOnlyOnce() {
         DiscountPolicy anotherTenPercent = new PercentageDiscount(new BigDecimal("10"));
-        assertEquals(new BigDecimal("39.00"), new BestDiscount(tenPercent, anotherTenPercent).discountFor(orderOn(TUESDAY)));
+        BestDiscount best = new BestDiscount(tenPercent, anotherTenPercent);
+        assertEquals(new BigDecimal("39.00"), best.discountFor(orderOn(TUESDAY)));
     }
 
     @Test

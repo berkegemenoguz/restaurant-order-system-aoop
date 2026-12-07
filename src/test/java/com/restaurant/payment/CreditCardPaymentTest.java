@@ -164,7 +164,8 @@ class CreditCardPaymentTest {
     @Test
     void paymentOnFirstDayAfterExpiryMonthThrowsCardExpiredException() {
         CreditCardPayment payment = new CreditCardPayment(card);
-        assertThrows(CardExpiredException.class, () -> payment.pay(order, YearMonth.of(2027, 3).atEndOfMonth().plusDays(1)));
+        LocalDate dayAfterExpiry = YearMonth.of(2027, 3).atEndOfMonth().plusDays(1);
+        assertThrows(CardExpiredException.class, () -> payment.pay(order, dayAfterExpiry));
     }
 
     @Test

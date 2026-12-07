@@ -15,6 +15,7 @@ The project report (design, patterns, exceptions, SOLID and testing) is
 restaurant-order-system-aoop/
 ├── pom.xml                         Maven build: Java 17, JUnit 5, JaCoCo
 ├── .github/workflows/ci.yml        runs mvn -B test on every push to main
+├── .editorconfig                   editor settings: UTF-8, LF line endings, 4-space indent
 ├── docs/
 │   ├── report.md, report.docx      the project report
 │   ├── class-diagram.md            UML class diagrams in Mermaid
