@@ -32,7 +32,7 @@ assignment is answered in the code.
 ### The project in numbers
 
 | Item | Value |
-|---|---|
+|------|----------------|
 | Language and tools | Java 17, Maven, JUnit 5, JaCoCo, GitHub Actions |
 | Production code | 67 classes, interfaces and enums in 11 packages |
 | Exceptions | 2 abstract base exceptions and 20 concrete exceptions, all unchecked |
@@ -45,7 +45,7 @@ assignment is answered in the code.
 ### Entities
 
 | Entity in the brief | Classes |
-|---|---|
+|------|----------------|
 | Menu items: food, drinks, desserts | `MenuItem` (abstract), `Food`, `Drink`, `Dessert`, `MenuCategory`; kept in a `Menu` and made by `MenuItemFactory` |
 | Order | `Order`, `OrderLine`, `OrderStatus`; the states `OrderState`, `OpenOrderState`, `PaidOrderState`, `CancelledOrderState`; ids from `OrderIdGenerator` |
 | Customer | `Customer` |
@@ -65,7 +65,7 @@ exceptions with a message that names the value that was wrong; no method
 returns `null` or prints an error.
 
 | Operation | Method | Rules checked (exception when broken) | Example tests |
-|---|---|---|---|
+|-----|--------|------------|--------|
 | Get the menu | `OrderService.getMenu()` | returns a read-only list of the menu items | `OrderServiceTest.getMenuReturnsMenuItems` |
 | Create an order | `OrderService.createOrder(customer, orderDate)` | a customer is given (`InvalidCustomerException`); a date is given (`InvalidOrderException`); the id comes from the `OrderIdGenerator` | `createOrderReturnsOpenEmptyOrder`, `createOrderWithoutCustomerThrowsInvalidCustomerException` |
 | Add an item | `OrderService.addItem(orderId, itemId, quantity)`, then `Order.addItem(item, quantity)` | the order exists (`OrderNotFoundException`); the item is on the menu (`MenuItemNotFoundException`) and available (`ItemUnavailableException`); the quantity is positive (`InvalidQuantityException`); an alcoholic drink needs a customer who is 18 on the order date (`AgeRestrictionException`); the order is open (`InvalidOrderStateException`) | `addItemAddsMenuItemToOrder`, `addUnknownMenuItemThrowsMenuItemNotFoundException`, `minorOrderingAlcoholicDrinkThrowsAgeRestrictionException` |
@@ -89,7 +89,7 @@ project has three. All of them share the first three rules, which
 other rules belong to one method each.
 
 | Method | Rule | Exception when broken |
-|---|---|---|
+|----|--------------|------|
 | all | an order and a payment date are given | `InvalidPaymentException` |
 | all | the order is not empty | `EmptyOrderException` |
 | all | the total is greater than zero | `InvalidPaymentException` |
@@ -106,7 +106,7 @@ the voucher balance stay the same, and no receipt is stored.
 ### Project rules
 
 | Rule of the assignment | How the project meets it | Where it is shown |
-|---|---|---|
+|------|----------|------|
 | No running program, no `main`, no menu or user interface, no `Scanner` or `System.out` | The code is a library of classes; only the tests call it. | Searching the sources for `main`, `Scanner` or `System.out` finds nothing. |
 | Git and GitHub, meaningful commits over at least two weeks | Each commit is one small step with a message that says what changed, from the first classes on 25 November to the release. | The commit history on GitHub. |
 | Own exceptions: one base and more specific ones, a clear message, no `null`, no printing | `RestaurantException` is the base and 20 specific exceptions extend it, six of them through `PaymentException`. Every message names the value that was wrong. A value that may be missing is returned as `Optional`. | Section 3. |
@@ -141,7 +141,7 @@ service, and every package except `common` reports its errors with the
 classes of `exception`.
 
 | Package | What it holds | Uses |
-|---|---|---|
+|----|----------|--------|
 | `service` | `OrderService`, the entry point of every operation | `menu`, `customer`, `order`, `payment`, `repository`, `event` |
 | `menu` | menu items, the menu and the factory that creates items | `common` |
 | `customer` | the customer | — |
@@ -163,7 +163,7 @@ classes of `exception`.
 #### service
 
 | Class | Kind | Responsibility |
-|---|---|---|
+|-----|----|-------------|
 | `OrderService` | class | The entry point for the operations of the brief: get the menu, create an order, add and remove items, get the total, pay and cancel. It finds the order and the menu item and lets the domain classes check the rules. It gets every collaborator through its constructor, stores changed orders and receipts in the repositories, and publishes an event after a payment or a cancellation. |
 
 ![Figure 2. The service and the repositories](images/service.png)
@@ -171,7 +171,7 @@ classes of `exception`.
 #### menu
 
 | Class | Kind | Responsibility |
-|---|---|---|
+|-----|----|-------------|
 | `MenuItem` | abstract class | Base of everything that can be ordered: id, name and base price. `getPrice()` adds the `extraCharge()` of the subclass to the base price and rounds it. Two items are equal when they have the same id. |
 | `Food` | class | A main dish or starter, with a preparation time and a vegetarian flag. It has no extra charge. |
 | `Drink` | class | A drink with a volume. An alcoholic drink adds a 20% alcohol tax to its price and is age restricted. |
@@ -185,7 +185,7 @@ classes of `exception`.
 #### customer and order
 
 | Class | Kind | Responsibility |
-|---|---|---|
+|-----|----|-------------|
 | `Customer` | class | A customer with an id, a name and a birth date. Its age and whether it is an adult (18 or older) are worked out for a date given as a parameter. Two customers are equal when they have the same id. |
 | `Order` | class | An order of one customer on one date. It holds one line per menu item and gives every operation that depends on its status to its current state. It also works out the subtotal, the discount of its discount policy (never more than the subtotal) and the total. |
 | `OrderLine` | immutable class | A menu item and its quantity, with the line total. Changing the quantity returns a new line. |
@@ -203,7 +203,7 @@ classes of `exception`.
 #### discount
 
 | Class | Kind | Responsibility |
-|---|---|---|
+|-----|----|-------------|
 | `DiscountPolicy` | interface | Works out how much discount an order gets. |
 | `NoDiscount` | class (single instance) | No discount. Every new order starts with it, so the total never has to check for a missing policy. |
 | `PercentageDiscount` | class | A fixed percentage (more than 0, at most 100) of the subtotal. |
@@ -217,7 +217,7 @@ classes of `exception`.
 #### payment
 
 | Class | Kind | Responsibility |
-|---|---|---|
+|-----|----|-------------|
 | `PaymentMethod` | interface | Pays an order on a date and returns a receipt. It does not change the order status; that is the job of the service. |
 | `AbstractPaymentMethod` | abstract class | Does the checks every method needs (order and date given, order not empty, total above zero) and then calls the `charge(...)` step of the subclass. |
 | `CashPayment` | class | The tendered amount must cover the total; the change is written on the receipt. |
@@ -233,7 +233,7 @@ classes of `exception`.
 #### repository
 
 | Class | Kind | Responsibility |
-|---|---|---|
+|-----|----|-------------|
 | `OrderRepository` | interface | Saves orders and finds them by id or by customer; an unknown id throws `OrderNotFoundException`. |
 | `InMemoryOrderRepository` | class | Keeps orders in a map in the order they were first saved. A new repository is empty, so tests do not affect each other. |
 | `PaymentRepository` | interface | Saves the receipts of paid orders, at most one per order, and finds the receipt of an order as an `Optional`. |
@@ -242,7 +242,7 @@ classes of `exception`.
 #### event and report
 
 | Class | Kind | Responsibility |
-|---|---|---|
+|-----|----|-------------|
 | `OrderEvent` | immutable class | What happened to which order, on which date and for which amount. |
 | `OrderEventType` | enum | `ORDER_PAID` and `ORDER_CANCELLED`. |
 | `OrderEventListener` | interface | Anything that wants to react when an order is paid or cancelled. |
@@ -280,7 +280,7 @@ how the pattern solves it and why it fits better than the simpler
 alternative.
 
 | Pattern | Where | Problem it solves |
-|---|---|---|
+|----|-------|----------|
 | Strategy | `PaymentMethod`, `DiscountPolicy` | Different payment and discount rules without `if` chains |
 | State | `OrderState` and its states | What an order allows depends on its status |
 | Template Method | `MenuItem.getPrice()`, `AbstractPaymentMethod.pay()` | Same steps, one step different per subclass |
@@ -498,7 +498,7 @@ payment can fail have their own base, `PaymentException`, which extends
 ![Figure 8. The exception hierarchy](images/exceptions.png)
 
 | Group | Exceptions |
-|---|---|
+|----|-------------|
 | Menu | `MenuItemNotFoundException`, `DuplicateMenuItemException`, `InvalidMenuItemException`, `ItemUnavailableException` |
 | Customer | `InvalidCustomerException`, `AgeRestrictionException` |
 | Order | `InvalidOrderException`, `InvalidQuantityException`, `OrderNotFoundException`, `ItemNotInOrderException`, `InvalidOrderStateException`, `EmptyOrderException` |
@@ -586,7 +586,7 @@ that throw it and one test that throws it. The last column counts the
 exception (a parameterized test is counted once).
 
 | Exception | Thrown when | Thrown in | Example test | Checks |
-|---|---|---|---|---|
+|-------|-------|------|--------|---|
 | `MenuItemNotFoundException` | no menu item has the given id | `Menu` (find, remove, mark available or unavailable); reached through `OrderService.addItem` | `MenuTest.findByUnknownIdThrowsMenuItemNotFoundException` | 12 |
 | `DuplicateMenuItemException` | an item with the same id is already on the menu | `Menu.addItem` | `MenuTest.addingDuplicateIdThrowsDuplicateMenuItemException` | 3 |
 | `InvalidMenuItemException` | item data is wrong: blank id or name, price not above zero, zero preparation time or volume, missing item or category | `MenuItem`, `Food`, `Drink`, `Menu`, `MenuItemFactory`, `OrderLine` | `FoodTest.zeroPreparationTimeThrowsInvalidMenuItemException` | 24 |
@@ -624,7 +624,7 @@ build checks:
 ## 4. SOLID
 
 | Principle | Where it shows |
-|---|---|
+|----|-------------|
 | Single Responsibility | `Menu` and `MenuItemFactory`; `Order` and its states; payment methods and `OrderService`; repositories; `SalesReport`; `Money` |
 | Open/Closed | `PaymentMethod`, `DiscountPolicy`, `MenuItem`, `OrderEventListener` |
 | Liskov Substitution | the payment methods, the discount policies, the menu items and the order states |
@@ -725,7 +725,7 @@ what is left after a failure says that instead, for example
 ### 5.2 What was tested
 
 | Package | Test classes | Tests |
-|---|---|---|
+|----|----|----|
 | `service` | 9 | 108 |
 | `payment` | 6 | 142 |
 | `order` | 5 | 103 |
@@ -771,7 +771,7 @@ JaCoCo measures the coverage during `mvn test` and writes an HTML report to
 report as a download.
 
 | Counter | Covered |
-|---|---|
+|----|----|
 | Lines | 100% (668 of 668) |
 | Methods | 100% (244 of 244) |
 | Instructions | 100% (2797 of 2797) |
