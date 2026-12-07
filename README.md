@@ -53,7 +53,7 @@ of `exception`.
 You need a JDK 17 or newer and Maven 3.6.3 or newer. From the project folder:
 
 ```bash
-mvn test                                    # compile the code and run all 606 tests
+mvn test                                    # compile the code and run all 608 tests
 mvn clean test                              # the same, after deleting earlier results
 mvn test -Dtest=OrderServiceTest            # one test class
 mvn test -Dtest='OrderService*Test'         # every class that matches the pattern
@@ -66,7 +66,7 @@ above shows the result of the last run.
 ### Reading the test results
 
 - At the end Maven prints the totals, for example
-  `Tests run: 606, Failures: 0, Errors: 0, Skipped: 0`, and `BUILD SUCCESS`.
+  `Tests run: 608, Failures: 0, Errors: 0, Skipped: 0`, and `BUILD SUCCESS`.
   If a test fails, Maven lists it with the class, the test name and the
   assertion message, and the build ends with `BUILD FAILURE`.
 - `target/surefire-reports/` keeps a `.txt` summary and an XML report for every
@@ -87,12 +87,12 @@ workflow and download the artifact at the bottom of the run page.
 
 | Counter | Covered |
 |---|---|
-| Instructions | 100% (2797 / 2797) |
-| Lines | 100% (668 / 668) |
-| Methods | 100% (244 / 244) |
-| Branches | 99.6% (279 / 280) |
+| Instructions | 100% (2814 / 2814) |
+| Lines | 100% (672 / 672) |
+| Methods | 100% (245 / 245) |
+| Branches | 99.6% (283 / 284) |
 
-606 tests in 40 test classes. The one branch that is not covered is the
+608 tests in 40 test classes. The one branch that is not covered is the
 "neither paid nor cancelled" case in `SalesReport.onOrderEvent`: `OrderEventType`
 has only these two values, so no test can create a third kind of event.
 

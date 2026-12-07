@@ -133,6 +133,22 @@ class BestDiscountTest {
     }
 
     @Test
+    void partGivingNoDiscountValueThrowsInvalidDiscountException() {
+        BestDiscount best = new BestDiscount(fivePercent, order -> null);
+        InvalidDiscountException e = assertThrows(InvalidDiscountException.class,
+                () -> best.discountFor(orderOn(TUESDAY)));
+        assertEquals("Discount must not be missing or negative, but was null", e.getMessage());
+    }
+
+    @Test
+    void partGivingNegativeDiscountThrowsInvalidDiscountException() {
+        BestDiscount best = new BestDiscount(fivePercent, order -> new BigDecimal("-5.00"));
+        InvalidDiscountException e = assertThrows(InvalidDiscountException.class,
+                () -> best.discountFor(orderOn(TUESDAY)));
+        assertEquals("Discount must not be missing or negative, but was -5.00", e.getMessage());
+    }
+
+    @Test
     void equalDiscountsAreGivenOnlyOnce() {
         DiscountPolicy anotherTenPercent = new PercentageDiscount(new BigDecimal("10"));
         assertEquals(new BigDecimal("39.00"), new BestDiscount(tenPercent, anotherTenPercent).discountFor(orderOn(TUESDAY)));

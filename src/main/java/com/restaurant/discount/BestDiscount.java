@@ -42,14 +42,16 @@ public final class BestDiscount implements DiscountPolicy {
     /**
      * Returns the highest discount that one of the policies gives for the order.
      *
-     * @throws InvalidOrderException if the order is {@code null}
+     * @throws InvalidOrderException    if the order is {@code null}
+     * @throws InvalidDiscountException if one of the policies returns a missing or negative discount
      */
     @Override
     public BigDecimal discountFor(Order order) {
         PolicyChecks.requireOrder(order);
         BigDecimal best = Money.ZERO;
         for (DiscountPolicy policy : policies) {
-            best = best.max(Money.round(policy.discountFor(order)));
+            BigDecimal discount = PolicyChecks.requireValidDiscount(policy.discountFor(order));
+            best = best.max(Money.round(discount));
         }
         return best;
     }

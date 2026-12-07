@@ -783,8 +783,8 @@ That is why every test also checks a result or an exception.
 
 ### 5.4 What the tests found
 
-Writing the edge-case tests found four real problems, and each was fixed
-in the same commit as its test:
+Writing the edge-case tests found four real problems, and writing the
+Javadoc found a fifth. Each was fixed in the same commit as its test:
 
 1. **A discount policy could make the total wrong.** `Order` trusted the
    amount its policy returned. A policy that returned a negative discount
@@ -808,6 +808,13 @@ in the same commit as its test:
    `equals` on the *first* argument, so it only compared `null` with the
    item. The test now calls `item.equals(null)` directly. Without the
    coverage report this mistake would have stayed hidden.
+5. **The fix of problem 1 did not reach `BestDiscount`.** While documenting
+   the discount package, I noticed that `BestDiscount` rounded the discount
+   of each of its parts before `Order` could check it. A part that returned
+   nothing caused a `NullPointerException`, and a negative part was quietly
+   ignored. Now `BestDiscount` checks every part with the same rule and
+   message as `Order`
+   (`partGivingNoDiscountValueThrowsInvalidDiscountException`).
 
 ### 5.5 What could not be tested, and why
 
