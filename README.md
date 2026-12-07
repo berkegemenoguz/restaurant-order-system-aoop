@@ -5,6 +5,49 @@
 A small restaurant ordering domain written in **Java 17** with **JUnit 5**.
 There is no `main` method, no UI and no console output: the unit tests are the only way the code runs.
 
+The project report (design, patterns, exceptions, SOLID and testing) is
+[docs/report.md](docs/report.md), and the same text as a Word file is
+[docs/report.docx](docs/report.docx).
+
+## Project structure
+
+```
+restaurant-order-system-aoop/
+├── pom.xml                         Maven build: Java 17, JUnit 5, JaCoCo
+├── .github/workflows/ci.yml        runs mvn -B test on every push to main
+├── docs/
+│   ├── report.md, report.docx      the project report
+│   ├── class-diagram.md            UML class diagrams in Mermaid
+│   ├── images/                     the same diagrams as PNG files
+│   └── test-matrix.md              a working and a failing test for every public method
+└── src/
+    ├── main/java/com/restaurant/   production code: 67 classes, interfaces and enums in 11 packages
+    └── test/java/com/restaurant/   40 test classes in the same packages, and the shared TestData fixtures
+```
+
+Each package has a `package-info.java` that says what it holds. `OrderService`
+is at the top and uses the other packages; the domain packages never use the
+service, and every package except `common` reports its errors with the classes
+of `exception`.
+
+| Package | Main types | Uses |
+|---|---|---|
+| `service` | `OrderService`, the entry point of every operation | `menu`, `customer`, `order`, `payment`, `repository`, `event` |
+| `menu` | `MenuItem` → `Food`, `Drink`, `Dessert`; `MenuCategory`, `Menu`, `MenuItemFactory` | `common` |
+| `customer` | `Customer` | – |
+| `order` | `Order`, `OrderLine`, `OrderStatus`, `OrderState` and its states, `OrderIdGenerator`, `SequentialOrderIdGenerator` | `menu`, `customer`, `discount`, `common` |
+| `discount` | `DiscountPolicy` → `NoDiscount`, `PercentageDiscount`, `WeekdayCategoryDiscount`, `BestDiscount` | `order`, `menu`, `common` |
+| `payment` | `PaymentMethod` → `AbstractPaymentMethod` → `CashPayment`, `CreditCardPayment`, `MealVoucherPayment`; `CreditCard`, `MealVoucher`, `Payment`, `PaymentType` | `order`, `common` |
+| `repository` | `OrderRepository`, `PaymentRepository` and their in-memory versions | `order`, `payment` |
+| `event` | `OrderEvent`, `OrderEventType`, `OrderEventListener`, `OrderEventPublisher` | `common` |
+| `report` | `SalesReport`, a listener of order events | `event`, `common` |
+| `common` | `Money`, the rounding rule | – |
+| `exception` | `RestaurantException`, `PaymentException` and 20 concrete exceptions | – |
+
+`order` and `discount` use each other on purpose: an order keeps a
+`DiscountPolicy`, and a policy reads the order to work out the discount
+(section 4.6 of the report explains why).
+
 ## Run the tests
 
 ```bash
