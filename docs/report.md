@@ -274,3 +274,216 @@ publish an `ORDER_PAID` event. The `SalesReport` receives the event and adds
 the amount to the revenue of that day. If any rule is broken, an exception
 stops the flow before the order is changed, so the order stays open and
 can be paid with another method.
+
+## 2. Design patterns
+
+The table lists the patterns and where they are used. Each one was chosen
+for a concrete problem in the brief, described below: what the problem is,
+how the pattern solves it and why it fits better than the simpler
+alternative.
+
+| Pattern | Where | Problem it solves |
+|---|---|---|
+| Strategy | `PaymentMethod`, `DiscountPolicy` | Different payment and discount rules without `if` chains |
+| State | `OrderState` and its states | What an order allows depends on its status |
+| Template Method | `MenuItem.getPrice()`, `AbstractPaymentMethod.pay()` | Same steps, one step different per subclass |
+| Factory | `MenuItemFactory` | Choosing the subclass and giving unique ids |
+| Composite | `BestDiscount` | Several discounts offered at once, used as one |
+| Null Object | `NoDiscount` | An order without a discount |
+| Observer | `OrderEventPublisher`, `OrderEventListener`, `SalesReport` | Reacting to payments without changing the service |
+| Repository | `OrderRepository`, `PaymentRepository` | Keeping orders and receipts without tying the service to storage |
+| Dependency Injection | `OrderService` constructor | Replaceable collaborators, especially in tests |
+
+### 2.1 Strategy: payment methods and discount policies
+
+**Problem.** The brief asks for at least two payment methods with different
+rules. Cash needs enough money and gives change, a card must not be expired
+and must have enough limit, a meal voucher must have enough balance and
+cannot pay for alcohol. Written in one method, this becomes a long
+`switch` on the payment type that has to change for every new method. The
+discounts have the same problem: no discount, a percentage, a weekday
+discount on one category.
+
+**Solution.** Each payment rule set is a class that implements
+`PaymentMethod.pay(order, date)`, and each discount rule is a class that
+implements `DiscountPolicy.discountFor(order)`. `OrderService.payOrder`
+receives the payment method as a parameter, and `Order.getTotal()` asks its
+policy for the discount. Neither knows which class it is talking to.
+
+**Why it fits.** The rules really are interchangeable: the caller picks one
+for each payment or order, and the code that uses them does the same thing
+whatever the rule is. A new method (for example a mobile wallet) or a new
+discount is a new class and needs no change in `OrderService` or `Order`.
+Each rule can also be tested on its own, and the tests can pass a lambda
+such as `order -> new BigDecimal("10.005")` as a discount policy to check
+how the order handles an unusual value.
+
+### 2.2 State: the life cycle of an order
+
+**Problem.** An open order can be changed, paid or cancelled; a paid or
+cancelled order can do none of these. Checking `if (status == ...)` at the
+start of every method of `Order` repeats the same condition in six places,
+and a forgotten check would let a paid order be changed.
+
+**Solution.** `Order` keeps an `OrderState` object and hands every operation
+to it. `OpenOrderState` allows the operation and calls back a
+package-private `do...` method of the order; when an order is paid or
+cancelled it switches the order to `PaidOrderState` or
+`CancelledOrderState`. Both final states extend `ClosedOrderState`, which
+throws `InvalidOrderStateException` for every operation.
+
+**Why it fits.** The behaviour of an order changes with its status, which is
+the situation the State pattern is for. The rules for a status live in one
+class, the transitions are in one place, and `Order` has no status checks.
+The state objects keep no data of their own, so each state has a single
+shared instance, and they are package-private so that only the `order`
+package can move an order from one state to another. `OrderStateTest`
+checks that a paid or a cancelled order refuses every change.
+
+### 2.3 Template Method: item prices and the payment steps
+
+**Problem.** Every menu item has a price made of the same parts: the base
+price, an extra charge that depends on the kind of item (20% alcohol tax on
+an alcoholic drink, 15.00 for ice cream on a dessert, nothing for food), and
+the rounding. Every payment method also starts with the same checks: the
+order and the date are given, the order is not empty and its total is above
+zero. Repeating these steps in every subclass would let them drift apart.
+
+**Solution.** `MenuItem.getPrice()` is a `final` method that rounds the base
+price plus `extraCharge()`, and `extraCharge()` is the abstract step of each
+subclass. In the same way `AbstractPaymentMethod.pay(order, date)` is
+`final`, does the shared checks and then calls the abstract
+`charge(order, amount, date)` step:
+
+```java
+public final Payment pay(Order order, LocalDate date) {
+    // order and date given, order not empty, total above zero ...
+    return charge(order, total, date);
+}
+```
+
+**Why it fits.** The order of the steps is fixed and only one step differs,
+so the fixed part belongs in the base class. Because the template methods
+are `final`, a subclass cannot skip the shared checks, and a new item type
+or payment method only writes the step that is really different.
+
+### 2.4 Factory: creating menu items
+
+**Problem.** Every menu item needs a unique id, and the caller often only
+knows the category ("a dessert called Baklava for 120.00"), not which class
+to create or which id is free.
+
+**Solution.** `MenuItemFactory.create(category, name, price)` chooses
+`Food`, `Drink` or `Dessert` for the category and gives the item an id with
+a category prefix (`F-1`, `D-1`, `S-1`, ...). The specific methods
+`createFood`, `createDrink` and `createDessert` take the extra values of each
+kind. This is a simple factory class rather than the GoF Factory Method,
+because there is one way of creating items and no need for a hierarchy of
+creators.
+
+**Why it fits.** The knowledge of which subclass belongs to which category
+and how ids are made is in one class, and the caller only depends on
+`MenuItem` and `MenuCategory`. While writing the tests I found that a
+failed creation (for example a blank name) used up an id; the factory now
+takes the next id only after the item was created, which
+`failedCreateDoesNotUseUpAnId` checks.
+
+### 2.5 Composite: the best of several discounts
+
+**Problem.** A restaurant may offer several discounts at the same time,
+for example 10% on everything and 20% on desserts on Tuesdays, and the
+customer should get the best one, not all of them added together. The order
+can only hold one discount policy.
+
+**Solution.** `BestDiscount` implements `DiscountPolicy` and holds a list
+of other policies. Its `discountFor(order)` asks every part and returns the
+largest discount. Because the parts are policies too, a `BestDiscount` can
+contain another `BestDiscount`.
+
+**Why it fits.** The order treats a group of policies exactly like a single
+policy, which is what Composite is for, so `Order` did not need a list of
+policies or a rule for choosing between them. `BestDiscountTest` checks
+that the largest discount is chosen, that discounts are never added
+together, and that a best discount can contain another one.
+
+### 2.6 Null Object: no discount
+
+**Problem.** Most orders have no discount. Leaving the policy `null` would
+force every calculation of the total to check for `null`, and one forgotten
+check would throw a `NullPointerException`.
+
+**Solution.** `NoDiscount` is a policy that always gives a discount of zero,
+and every new order starts with it. `Order.applyDiscount(null)` is refused
+with `InvalidDiscountException`, so the policy is never `null`.
+
+**Why it fits.** "No discount" is a normal case, not an error, so it is
+modelled as a policy like the others. The total is always worked out the
+same way. `NoDiscount` has no data, so it has a single shared instance.
+
+### 2.7 Observer: order events and the sales report
+
+**Problem.** The restaurant wants to know its revenue per day. Adding that
+code to `OrderService.payOrder` would mix reporting into the ordering logic,
+and every new reaction to a payment (a kitchen screen, a loyalty program)
+would change the service again.
+
+**Solution.** After a successful payment or cancellation the service
+publishes an `OrderEvent` to an `OrderEventPublisher`. Any
+`OrderEventListener` can subscribe to the publisher. `SalesReport` is such a
+listener: it adds the amount of each paid order to the revenue of its
+payment date. The publisher notifies a copy of the listener list, so a
+listener can unsubscribe while it is being notified.
+
+**Why it fits.** The service only knows the publisher and the listener
+interface, not the report, so the report was added later without changing
+the payment code. A failed payment publishes nothing, and the tests check
+both that and that a listener already sees the order as paid. In the tests
+a listener is just a lambda such as `events::add`.
+
+### 2.8 Repository: keeping orders and receipts
+
+**Problem.** The service has to find orders by id and by customer and keep
+the receipts of paid orders. If it kept its own maps, it would mix storage
+with the use cases and could not be given a different kind of storage.
+
+**Solution.** `OrderRepository` and `PaymentRepository` are interfaces with
+the operations the service needs. `InMemoryOrderRepository` and
+`InMemoryPaymentRepository` keep the data in maps. An unknown order id
+throws `OrderNotFoundException`, and a missing receipt is returned as an
+empty `Optional` instead of `null`.
+
+**Why it fits.** The project needs no database, but the interfaces keep the
+service independent of where data lives; a database version could be added
+without touching the service. Each test creates fresh in-memory
+repositories, so the tests do not share any data.
+
+### 2.9 Dependency Injection: building the service
+
+**Problem.** `OrderService` needs a menu, two repositories, an id generator
+and an event publisher. If it created them itself with `new`, a test could
+not control the ids, look into the stored orders or listen to the events.
+
+**Solution.** Every collaborator is passed to the constructor and stored in
+a `final` field; missing collaborators are rejected at once with a
+`NullPointerException` from `Objects.requireNonNull`. Two shorter
+constructors fill in in-memory defaults for the payment repository and the
+publisher.
+
+**Why it fits.** The tests build the service with a
+`SequentialOrderIdGenerator` (so the ids are known), their own repository
+and a publisher with a test listener, and check the results through them.
+It is also what makes the Dependency Inversion principle work in practice
+(section 4).
+
+### 2.10 Smaller design decisions
+
+- **Immutable value objects.** `OrderLine`, `Payment` and `OrderEvent` have
+  only `final` fields and no setters; `OrderLine.withQuantity` returns a new
+  line. A receipt or an event that has been handed out cannot be changed by
+  anyone, and a listener cannot change the event the next listener gets.
+- **Money in one place.** Every amount is a `BigDecimal` rounded by `Money`
+  to 2 decimals, half up. `double` was not used, because it cannot store
+  amounts such as 0.10 exactly.
+- **Read-only views.** Methods that return lists (`getLines()`,
+  `getItems()`, `findAll()`) return read-only lists, so callers cannot change
+  an order or the menu without going through its methods and rules.
