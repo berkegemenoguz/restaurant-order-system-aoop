@@ -705,3 +705,165 @@ keeps a `DiscountPolicy` and a policy reads the order. Both sides only use
 public, stable methods (`discountFor`, `getSubtotal`, `getLines`,
 `getOrderDate`), so the two packages can change on their own as long as
 these stay the same.
+
+## 5. Testing
+
+### 5.1 How the tests are written
+
+The tests use JUnit 5. The test classes are in the same packages as the
+classes they test, so a test can reach package-private code when it needs
+to. Most classes have one test class; the service has several, one per use
+case (payment, payment failures, cancellation, events, ...). Each test builds fresh objects in a
+`@BeforeEach` method or from the shared fixtures in `TestData`, so no test
+depends on another one or on the order in which they run.
+
+Each test checks one behaviour, and its name says which: the situation and
+the result. A test that expects an exception is called
+`<situation>Throws<Exception>`, for example
+`cashOneCentShortThrowsInsufficientPaymentException`; a test that checks
+what is left after a failure says that instead, for example
+`cardOverLimitKeepsOrderOpenAndLimitUnchanged`. GitHub Actions runs
+`mvn test` on every push, so a change that breaks a test is seen at once.
+
+### 5.2 What was tested
+
+| Package | Test classes | Tests |
+|---|---|---|
+| `service` | 9 | 108 |
+| `payment` | 6 | 142 |
+| `order` | 5 | 103 |
+| `menu` | 7 | 89 |
+| `discount` | 4 | 49 |
+| `repository` | 2 | 27 |
+| `exception` | 2 | 27 |
+| `event` | 2 | 22 |
+| `customer` | 1 | 18 |
+| `report` | 1 | 12 |
+| `common` | 1 | 9 |
+| **Total** | **40** | **606** |
+
+- **Every public method, when it works and when it fails.** The file
+  `docs/test-matrix.md` lists the 90 public methods and constructors that
+  are not plain getters, each with one test where it works and one where it
+  fails. For 9 of them there is no way to fail (for example `getMenu()` or
+  `nextId()` have no input that could be wrong), and the matrix gives the
+  reason for each.
+- **Every exception.** Each of the 20 exceptions is thrown by tests of the
+  class that throws it and by `EveryExceptionIsThrownTest` (section 3.4).
+- **Boundaries.** The rules are tested on both sides of their limit: a
+  customer is an adult on the 18th birthday but not the day before; a card
+  is valid on the last day of its expiry month and expired on the next
+  day; cash that matches the total exactly gives no change, and one cent
+  less is refused; a limit or a balance equal to the total is enough; a
+  100% discount leaves nothing to pay.
+- **Nothing changes after a failure.** After a failed payment the order is
+  still open, the card limit and the voucher balance are the same and no
+  receipt is stored; a refused change leaves the order lines as they were;
+  a failed payment publishes no event.
+- **The patterns.** Each order state refuses or allows each operation; the
+  best discount picks the largest discount and never adds them up; events
+  reach every listener in the order they subscribed, and a listener sees
+  the order already paid.
+- **Dates.** Every test passes fixed dates such as `LocalDate.of(2026, 12, 1)`,
+  so the results are the same on any day the tests are run.
+
+### 5.3 Coverage
+
+JaCoCo measures the coverage during `mvn test` and writes an HTML report to
+`target/site/jacoco/index.html`; the GitHub Actions run keeps the same
+report as a download.
+
+| Counter | Covered |
+|---|---|
+| Lines | 100% (668 of 668) |
+| Methods | 100% (244 of 244) |
+| Instructions | 100% (2797 of 2797) |
+| Branches | 99.6% (279 of 280) |
+
+Coverage was used to find code that no test reached, not as a goal on its
+own; a line counts as covered even when no assertion checks its result.
+That is why every test also checks a result or an exception.
+
+### 5.4 What the tests found
+
+Writing the edge-case tests found four real problems, and each was fixed
+in the same commit as its test:
+
+1. **A discount policy could make the total wrong.** `Order` trusted the
+   amount its policy returned. A policy that returned a negative discount
+   would have raised the total, and one that returned nothing would have
+   caused a `NullPointerException`. Now `Order` refuses both with
+   `InvalidDiscountException`
+   (`policyGivingNegativeDiscountThrowsInvalidDiscountException`).
+2. **An order with a total of zero reached the payment step.** After a 100%
+   discount an order costs 0.00. The payment was refused only by accident,
+   deep inside each method, with a message such as "Charged amount must be
+   greater than zero" that did not say what was really wrong. Now
+   `AbstractPaymentMethod` refuses it before any method runs, with the
+   message "Order O-1 has a total of 0.00, so there is nothing to pay"
+   (`fullyDiscountedOrderThrowsInvalidPaymentException`).
+3. **A failed creation used up an id.** `MenuItemFactory` counted the id
+   before it knew the item was valid, so ids had gaps. Now the id is taken
+   only after the item is created (`failedCreateDoesNotUseUpAnId`).
+4. **A test that did not test anything.** The coverage report showed that
+   `MenuItem.equals` was never called with `null`, although a test claimed
+   to check it. The test used `assertNotEquals(null, item)`, and JUnit calls
+   `equals` on the *first* argument, so it only compared `null` with the
+   item. The test now calls `item.equals(null)` directly. Without the
+   coverage report this mistake would have stayed hidden.
+
+### 5.5 What could not be tested, and why
+
+- **One branch in `SalesReport.onOrderEvent`.** The method adds paid orders
+  to the revenue and counts cancelled orders with `if (type == ORDER_PAID)
+  ... else if (type == ORDER_CANCELLED)`. The case where neither is true
+  cannot happen, because `OrderEventType` has only these two values, so no
+  test can reach it. I kept the explicit second check anyway: if a new event
+  type is added later, it will be ignored instead of being counted as a
+  cancellation by mistake. This is the one branch of the 280 that is not
+  covered.
+- **Real storage, the real clock and a user interface.** The assignment
+  asks for no running program, so there is no database, no screen and no
+  reading of the clock. The repositories are tested in memory; a database
+  version would need its own integration tests.
+- **Concurrent use.** The classes are not made for several threads at the
+  same time, and there are no tests for that. Without a running program,
+  only the tests use the classes, one at a time.
+- **Package-private and protected steps on their own.** The order states and
+  the `extraCharge()` and `charge(...)` steps are not called directly by the
+  tests. They are not part of the public API, so they are tested through
+  `Order` and `pay(order, date)`, which is how the rest of the code uses
+  them. Coverage shows that every line of them runs.
+- **Plain getters and exception constructors.** The assignment leaves out
+  basic getters. They and the exception constructors run in many other
+  tests, but none of them has a test of its own.
+
+### 5.6 What was designed or changed to make the code testable
+
+- **Dates are parameters.** `createOrder`, `payOrder` and `cancelOrder` take
+  the date, a customer's age is asked for a given date, cards and vouchers
+  are checked against the payment date, and the weekday discount uses the
+  order date. A test can therefore check a birthday or an expiry day
+  exactly, on any day it runs.
+- **Ids come from an interface.** `OrderService` gets its ids from an
+  `OrderIdGenerator`. With `SequentialOrderIdGenerator` the tests know that
+  the first order is `O-1`, which keeps the assertions simple.
+- **Collaborators are passed in.** Because `OrderService` receives its
+  repositories, id generator and publisher, a test can look into the stored
+  orders and receipts and listen to the events.
+- **In-memory repositories.** A new repository is empty, so every test
+  starts from a clean state.
+- **Events instead of direct calls.** The service publishes events, so a
+  test only needs a lambda listener (`events::add`) to check that an event
+  was sent and what it contained.
+- **Small, one-method interfaces.** `DiscountPolicy` can be written as a
+  lambda, which let the tests give `Order` unusual values (a negative
+  discount, a value with three decimals) and led to fix 1 in section 5.4.
+- **A payment does not change the order.** A payment method only returns a
+  receipt, and the service marks the order as paid. The payment methods can
+  therefore be tested without the service, and the service tests only check
+  the order status and the events.
+- **Query methods for the state after a failure.** Methods such as
+  `CreditCard.getAvailableLimit()`, `MealVoucher.getBalance()` and
+  `Order.getStatus()` let a test prove that a failed operation changed
+  nothing.
