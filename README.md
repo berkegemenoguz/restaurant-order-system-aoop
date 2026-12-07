@@ -50,20 +50,40 @@ of `exception`.
 
 ## Run the tests
 
-```bash
-mvn test
-```
+You need a JDK 17 or newer and Maven 3.6.3 or newer. From the project folder:
 
-[docs/test-matrix.md](docs/test-matrix.md) lists, for every public method, one test
-where it works and one where it fails.
+```bash
+mvn test                                    # compile the code and run all 606 tests
+mvn clean test                              # the same, after deleting earlier results
+mvn test -Dtest=OrderServiceTest            # one test class
+mvn test -Dtest='OrderService*Test'         # every class that matches the pattern
+mvn test -Dtest='OrderServiceTest#missingMenuThrowsNullPointerException'   # one test
+```
 
 Every push to `main` runs `mvn -B test` on GitHub Actions (Java 17); the badge
 above shows the result of the last run.
 
+### Reading the test results
+
+- At the end Maven prints the totals, for example
+  `Tests run: 606, Failures: 0, Errors: 0, Skipped: 0`, and `BUILD SUCCESS`.
+  If a test fails, Maven lists it with the class, the test name and the
+  assertion message, and the build ends with `BUILD FAILURE`.
+- `target/surefire-reports/` keeps a `.txt` summary and an XML report for every
+  test class. Old files stay there until `mvn clean`.
+- A test name says the situation and the expected result, for example
+  `cardOverLimitKeepsOrderOpenAndLimitUnchanged`, so a failure can be understood
+  from its name.
+- [docs/test-matrix.md](docs/test-matrix.md) lists, for every public method,
+  one test where it works and one where it fails.
+
 ### Coverage
 
-`mvn test` also writes a JaCoCo coverage report to `target/site/jacoco/index.html`.
-The CI run uploads the same report as the `jacoco-report` artifact.
+`mvn test` also runs JaCoCo. It watches which code the tests run and writes a
+report to `target/site/jacoco/` (`index.html`, plus `jacoco.xml` and
+`jacoco.csv` for tools). The CI run uploads the same folder as the
+`jacoco-report` artifact: open the **Actions** tab, choose a run of the CI
+workflow and download the artifact at the bottom of the run page.
 
 | Counter | Covered |
 |---|---|
@@ -75,6 +95,23 @@ The CI run uploads the same report as the `jacoco-report` artifact.
 606 tests in 40 test classes. The one branch that is not covered is the
 "neither paid nor cancelled" case in `SalesReport.onOrderEvent`: `OrderEventType`
 has only these two values, so no test can create a third kind of event.
+
+How to read the report:
+
+1. Open `target/site/jacoco/index.html` in a browser. The first page has one
+   row per package and a **Total** row at the bottom.
+2. **Missed Instructions** and its **Cov.** column count the bytecode
+   instructions the tests never ran. **Missed Branches** counts the sides of
+   `if`, `switch`, `&&` and `||` that no test took. The next columns give the
+   missed and total numbers of **Cxty** (cyclomatic complexity), **Lines**,
+   **Methods** and **Classes**.
+3. Click a package, then a class, then a method to see its source. Green lines
+   were run by the tests, yellow lines were run but not every branch was taken,
+   and red lines were never run. A diamond next to a line marks a branch; hold
+   the mouse over it to see how many of its branches were missed.
+4. JaCoCo adds the data of each run to `target/jacoco.exec`, so a run with
+   `-Dtest` after a full run still shows the earlier numbers. Use
+   `mvn clean test` for a report that comes from exactly one full run.
 
 ## Class diagram
 
