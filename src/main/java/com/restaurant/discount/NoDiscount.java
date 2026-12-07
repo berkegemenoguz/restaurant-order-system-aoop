@@ -24,6 +24,8 @@ public final class NoDiscount implements DiscountPolicy {
     /**
      * Always returns zero.
      *
+     * @param order the order; it is only checked, not read
+     * @return {@code 0.00}
      * @throws InvalidOrderException if the order is {@code null}
      */
     @Override

@@ -24,6 +24,7 @@ public interface DiscountPolicy {
      *
      * @param order the order to calculate the discount for
      * @return the discount amount, never negative and never {@code null}
+     * @throws com.restaurant.exception.InvalidOrderException if the order is {@code null}
      * @throws RestaurantException if the order is not valid for this policy
      */
     BigDecimal discountFor(Order order);

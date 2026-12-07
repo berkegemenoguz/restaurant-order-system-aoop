@@ -17,6 +17,9 @@ public class CreditCardPayment extends AbstractPaymentMethod {
     private final CreditCard card;
 
     /**
+     * Creates a payment method that charges the given card.
+     *
+     * @param card the card to charge; the same card object keeps its available limit between payments
      * @throws InvalidPaymentException if the card is null
      */
     public CreditCardPayment(CreditCard card) {
@@ -26,6 +29,13 @@ public class CreditCardPayment extends AbstractPaymentMethod {
         this.card = card;
     }
 
+    /**
+     * Charges the total to the card. The receipt carries the masked card number
+     * as its reference.
+     *
+     * @throws CardExpiredException if the card is expired on the payment date
+     * @throws com.restaurant.exception.CardLimitExceededException if the available limit does not cover the total
+     */
     @Override
     protected Payment charge(Order order, BigDecimal amount, LocalDate date) {
         if (card.isExpiredOn(date)) {
@@ -37,11 +47,19 @@ public class CreditCardPayment extends AbstractPaymentMethod {
                 .withReference(card.getMaskedNumber());
     }
 
+    /**
+     * @return {@link PaymentType#CREDIT_CARD}
+     */
     @Override
     public PaymentType getType() {
         return PaymentType.CREDIT_CARD;
     }
 
+    /**
+     * Returns the card this method charges.
+     *
+     * @return the card
+     */
     public CreditCard getCard() {
         return card;
     }

@@ -23,6 +23,12 @@ public class CreditCard {
     private BigDecimal availableLimit;
 
     /**
+     * Creates a card whose available limit is its whole credit limit.
+     *
+     * @param holderName  the name on the card
+     * @param number      the card number, exactly 16 digits without spaces
+     * @param expiry      the last month in which the card can be used
+     * @param creditLimit the credit limit, rounded to 2 decimals
      * @throws InvalidPaymentException if a value is missing, the number does not
      *                                 have 16 digits or the limit is not positive
      */
@@ -49,6 +55,8 @@ public class CreditCard {
     /**
      * Returns whether the available limit is enough for the given amount.
      *
+     * @param amount the amount to check
+     * @return {@code true} if the available limit is at least the amount
      * @throws InvalidPaymentException if the amount is null
      */
     public boolean hasAvailableLimitFor(BigDecimal amount) {
@@ -62,6 +70,8 @@ public class CreditCard {
      * Returns whether the card is expired on the given date. A card can be used
      * until the last day of its expiry month.
      *
+     * @param date the day to check, usually the payment date
+     * @return {@code true} if the date is after the last day of the expiry month
      * @throws InvalidPaymentException if the date is null
      */
     public boolean isExpiredOn(LocalDate date) {
@@ -73,8 +83,10 @@ public class CreditCard {
 
     /**
      * Charges the given amount to the card and reduces its available limit.
+     * A refused charge does not change the limit.
      *
-     * @throws InvalidPaymentException     if the amount is not positive
+     * @param amount the amount to charge
+     * @throws InvalidPaymentException     if the amount is missing or not positive
      * @throws CardLimitExceededException if the available limit does not cover the amount
      */
     public void charge(BigDecimal amount) {
@@ -91,23 +103,45 @@ public class CreditCard {
     /**
      * Returns the card number with only the last 4 digits visible,
      * e.g. {@code **** **** **** 1111}. The full number is never exposed.
+     *
+     * @return the masked card number
      */
     public String getMaskedNumber() {
         return "**** **** **** " + number.substring(number.length() - 4);
     }
 
+    /**
+     * Returns the name on the card.
+     *
+     * @return the holder name
+     */
     public String getHolderName() {
         return holderName;
     }
 
+    /**
+     * Returns the last month in which the card can be used.
+     *
+     * @return the expiry month
+     */
     public YearMonth getExpiry() {
         return expiry;
     }
 
+    /**
+     * Returns the credit limit the card was created with.
+     *
+     * @return the credit limit, with 2 decimals
+     */
     public BigDecimal getCreditLimit() {
         return creditLimit;
     }
 
+    /**
+     * Returns the part of the credit limit that has not been used yet.
+     *
+     * @return the available limit, with 2 decimals
+     */
     public BigDecimal getAvailableLimit() {
         return availableLimit;
     }

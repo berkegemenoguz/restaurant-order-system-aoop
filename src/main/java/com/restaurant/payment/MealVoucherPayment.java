@@ -21,6 +21,9 @@ public class MealVoucherPayment extends AbstractPaymentMethod {
     private final MealVoucher voucher;
 
     /**
+     * Creates a payment method that pays from the given voucher.
+     *
+     * @param voucher the voucher to pay from; the same voucher object keeps its balance between payments
      * @throws InvalidPaymentException if the voucher is null
      */
     public MealVoucherPayment(MealVoucher voucher) {
@@ -30,6 +33,14 @@ public class MealVoucherPayment extends AbstractPaymentMethod {
         this.voucher = voucher;
     }
 
+    /**
+     * Takes the total from the voucher balance. The receipt carries the
+     * voucher code as its reference.
+     *
+     * @throws PaymentNotAllowedException if the order contains an alcoholic drink
+     * @throws VoucherExpiredException    if the voucher is expired on the payment date
+     * @throws com.restaurant.exception.InsufficientPaymentException if the balance does not cover the total
+     */
     @Override
     protected Payment charge(Order order, BigDecimal amount, LocalDate date) {
         if (order.hasAgeRestrictedItems()) {
@@ -44,11 +55,19 @@ public class MealVoucherPayment extends AbstractPaymentMethod {
         return new Payment(order.getId(), getType(), amount, date).withReference(voucher.getCode());
     }
 
+    /**
+     * @return {@link PaymentType#MEAL_VOUCHER}
+     */
     @Override
     public PaymentType getType() {
         return PaymentType.MEAL_VOUCHER;
     }
 
+    /**
+     * Returns the voucher this method pays from.
+     *
+     * @return the voucher
+     */
     public MealVoucher getVoucher() {
         return voucher;
     }

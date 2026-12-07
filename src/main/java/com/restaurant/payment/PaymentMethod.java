@@ -24,12 +24,19 @@ public interface PaymentMethod {
      * @param order the order to pay
      * @param date  the payment date; the system clock is never read
      * @return the receipt of the payment
-     * @throws PaymentException if the payment cannot be done with this method
+     * @throws com.restaurant.exception.InvalidPaymentException if the order or the date is missing, or
+     *                                                         the order total is zero
+     * @throws com.restaurant.exception.EmptyOrderException     if the order has no items
+     * @throws PaymentException                                 if the payment cannot be done with this
+     *                                                         method, for example because the money is
+     *                                                         not enough or the card is expired
      */
     Payment pay(Order order, LocalDate date);
 
     /**
      * Returns the type of this payment method.
+     *
+     * @return the type that is written on the receipts of this method
      */
     PaymentType getType();
 }

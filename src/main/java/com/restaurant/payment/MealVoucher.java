@@ -17,8 +17,13 @@ public class MealVoucher {
     private BigDecimal balance;
 
     /**
-     * @throws InvalidPaymentException if the code is blank, the balance is negative
-     *                                 or the expiry date is missing
+     * Creates a voucher.
+     *
+     * @param code       the code printed on the voucher
+     * @param balance    the money on the voucher, rounded to 2 decimals; zero is allowed
+     * @param expiryDate the last day on which the voucher can be used
+     * @throws InvalidPaymentException if the code is blank, the balance is missing
+     *                                 or negative, or the expiry date is missing
      */
     public MealVoucher(String code, BigDecimal balance, LocalDate expiryDate) {
         if (code == null || code.isBlank()) {
@@ -39,6 +44,8 @@ public class MealVoucher {
      * Returns whether the voucher is expired on the given date. A voucher can
      * still be used on its expiry date.
      *
+     * @param date the day to check, usually the payment date
+     * @return {@code true} if the date is after the expiry date
      * @throws InvalidPaymentException if the date is null
      */
     public boolean isExpiredOn(LocalDate date) {
@@ -51,6 +58,8 @@ public class MealVoucher {
     /**
      * Returns whether the balance is enough for the given amount.
      *
+     * @param amount the amount to check
+     * @return {@code true} if the balance is at least the amount
      * @throws InvalidPaymentException if the amount is null
      */
     public boolean hasBalanceFor(BigDecimal amount) {
@@ -61,9 +70,11 @@ public class MealVoucher {
     }
 
     /**
-     * Takes the given amount from the balance.
+     * Takes the given amount from the balance. A refused redemption does not
+     * change the balance.
      *
-     * @throws InvalidPaymentException      if the amount is not positive
+     * @param amount the amount to take
+     * @throws InvalidPaymentException      if the amount is missing or not positive
      * @throws InsufficientPaymentException if the balance does not cover the amount
      */
     public void redeem(BigDecimal amount) {
@@ -77,14 +88,29 @@ public class MealVoucher {
         balance = Money.round(balance.subtract(amount));
     }
 
+    /**
+     * Returns the code printed on the voucher.
+     *
+     * @return the voucher code
+     */
     public String getCode() {
         return code;
     }
 
+    /**
+     * Returns the money that is left on the voucher.
+     *
+     * @return the balance, with 2 decimals
+     */
     public BigDecimal getBalance() {
         return balance;
     }
 
+    /**
+     * Returns the last day on which the voucher can be used.
+     *
+     * @return the expiry date
+     */
     public LocalDate getExpiryDate() {
         return expiryDate;
     }

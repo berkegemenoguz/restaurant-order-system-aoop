@@ -24,6 +24,8 @@ public final class BestDiscount implements DiscountPolicy {
     private final List<DiscountPolicy> policies;
 
     /**
+     * Creates a best discount from the given policies.
+     *
      * @param policies the policies to compare, at least one
      * @throws InvalidDiscountException if no policy is given or one of them is {@code null}
      */
@@ -41,7 +43,11 @@ public final class BestDiscount implements DiscountPolicy {
 
     /**
      * Returns the highest discount that one of the policies gives for the order.
+     * Every part is asked, and the discount of each part is checked before it is
+     * compared, so a wrong part is reported even when another part gives more.
      *
+     * @param order the order to calculate the discount for
+     * @return the highest discount, rounded to 2 decimals; zero when no part gives a discount
      * @throws InvalidOrderException    if the order is {@code null}
      * @throws InvalidDiscountException if one of the policies returns a missing or negative discount
      */
@@ -57,7 +63,9 @@ public final class BestDiscount implements DiscountPolicy {
     }
 
     /**
-     * Returns the policies of this composite in the order they were given, as a read-only list.
+     * Returns the policies of this composite in the order they were given.
+     *
+     * @return a read-only list of the policies
      */
     public List<DiscountPolicy> getPolicies() {
         return policies;

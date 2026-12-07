@@ -88,7 +88,7 @@ workflow and download the artifact at the bottom of the run page.
 | Counter | Covered |
 |---|---|
 | Instructions | 100% (2814 / 2814) |
-| Lines | 100% (672 / 672) |
+| Lines | 100% (673 / 673) |
 | Methods | 100% (245 / 245) |
 | Branches | 99.6% (283 / 284) |
 

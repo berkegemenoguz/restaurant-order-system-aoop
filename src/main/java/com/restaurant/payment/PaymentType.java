@@ -11,7 +11,10 @@ package com.restaurant.payment;
  * </ul>
  */
 public enum PaymentType {
+    /** Paid in cash with {@link CashPayment}. */
     CASH,
+    /** Paid with a credit card through {@link CreditCardPayment}. */
     CREDIT_CARD,
+    /** Paid from a prepaid meal voucher through {@link MealVoucherPayment}. */
     MEAL_VOUCHER
 }

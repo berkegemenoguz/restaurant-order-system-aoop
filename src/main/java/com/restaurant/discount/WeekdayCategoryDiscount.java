@@ -25,6 +25,8 @@ public final class WeekdayCategoryDiscount implements DiscountPolicy {
     private final BigDecimal percentage;
 
     /**
+     * Creates a discount on one category on one day of the week.
+     *
      * @param day        the day of the week on which the discount is given
      * @param category   the menu category that is discounted
      * @param percentage the discount percentage, greater than 0 and at most 100
@@ -47,6 +49,8 @@ public final class WeekdayCategoryDiscount implements DiscountPolicy {
      * Returns the percentage of the lines in the discounted category when the
      * order date falls on the discount day, otherwise zero.
      *
+     * @param order the order to calculate the discount for
+     * @return the discount, rounded to 2 decimals
      * @throws InvalidOrderException if the order is {@code null}
      */
     @Override
@@ -66,14 +70,29 @@ public final class WeekdayCategoryDiscount implements DiscountPolicy {
         return order.getOrderDate().getDayOfWeek() == day;
     }
 
+    /**
+     * Returns the day of the week on which the discount is given.
+     *
+     * @return the discount day
+     */
     public DayOfWeek getDay() {
         return day;
     }
 
+    /**
+     * Returns the menu category that is discounted.
+     *
+     * @return the discounted category
+     */
     public MenuCategory getCategory() {
         return category;
     }
 
+    /**
+     * Returns the discount percentage.
+     *
+     * @return the percentage, for example {@code 20} for 20%
+     */
     public BigDecimal getPercentage() {
         return percentage;
     }
