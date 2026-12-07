@@ -623,3 +623,85 @@ build checks:
   every concrete subclass of `RestaurantException` and compares the list
   with the scenarios. If someone adds a new exception and forgets to throw
   it in a test, the build fails.
+
+## 4. SOLID
+
+| Principle | Where it shows |
+|---|---|
+| Single Responsibility | `Menu` and `MenuItemFactory`; `Order` and its states; payment methods and `OrderService`; repositories; `SalesReport`; `Money` |
+| Open/Closed | `PaymentMethod`, `DiscountPolicy`, `MenuItem`, `OrderEventListener` |
+| Liskov Substitution | the payment methods, the discount policies, the menu items and the order states |
+| Interface Segregation | `DiscountPolicy`, `OrderEventListener`, `OrderIdGenerator`, `PaymentMethod`; two repositories instead of one |
+| Dependency Inversion | `OrderService` and `Order` depend on interfaces that are passed in |
+
+### 4.1 Single Responsibility Principle
+
+Each class has one reason to change. `Menu` only stores and finds items,
+while `MenuItemFactory` decides how items are created and how their ids
+look. `Order` keeps its lines and works out its totals, while the state
+classes decide what an order may do in its current status. A payment
+method only checks its rules and takes the money; marking the order as
+paid, storing it and publishing the event is the job of `OrderService`.
+Storage is in the repositories, the revenue per day is in `SalesReport`,
+and the rounding rule is in `Money`, so a change to any of these touches one
+class.
+
+### 4.2 Open/Closed Principle
+
+The parts that are most likely to grow are open for extension through an
+interface or an abstract class, and closed for modification. A new payment
+method is a new subclass of `AbstractPaymentMethod`, a new discount is a new
+`DiscountPolicy`, a new kind of menu item is a new subclass of `MenuItem`
+with its own `extraCharge()`, and a new reaction to a payment is a new
+`OrderEventListener`. None of these needs a change in `Order` or
+`OrderService`. This happened during the project: `BestDiscount` was added
+after `Order` could already take a discount policy, and `SalesReport` after
+the service already published its events, and neither addition changed a
+line of `Order` or `OrderService`.
+
+### 4.3 Liskov Substitution Principle
+
+Every subclass can be used wherever its base type is expected without
+surprising the caller. All payment methods keep the same contract: they
+return a receipt for the order total or throw a `PaymentException` subclass,
+and they never change the order status. The service tests pay the same
+kind of order with cash, a card and a voucher through the same
+`payOrder` call. Every discount policy returns an amount that is not
+negative, and a `BestDiscount` works anywhere a single policy does. The
+menu items only add an `extraCharge()`; `getPrice()` is `final`, so no
+subclass can change how a price is built. The final order states extend
+`ClosedOrderState` and keep its rule that every change is refused.
+
+### 4.4 Interface Segregation Principle
+
+The interfaces are small and made for one client. `DiscountPolicy`,
+`OrderEventListener` and `OrderIdGenerator` have one method each, and
+`PaymentMethod` has two (`pay` and `getType`), so an implementation never
+has to write methods it does not need, and a test can implement them with
+a lambda. Orders and payments have two separate repository interfaces
+instead of one large one, so code that needs receipts does not depend on
+the order queries, and the reverse.
+
+### 4.5 Dependency Inversion Principle
+
+The high-level classes depend on abstractions, and the concrete classes are
+chosen outside them. `OrderService` receives its `OrderRepository`,
+`PaymentRepository` and `OrderIdGenerator` through the constructor and
+gets the `PaymentMethod` as a parameter of `payOrder`; it never creates them
+with `new`. `Order` depends on the `DiscountPolicy` and `OrderState`
+interfaces, not on a particular discount or state. This is what lets the
+tests give the service a known id generator and fresh in-memory
+repositories, and what would let a database repository replace the
+in-memory one without changing the service.
+
+### 4.6 Where the principles were not taken further
+
+Two places use concrete classes on purpose. `OrderService` receives the
+concrete `Menu` and `OrderEventPublisher`: both are small classes without
+outside resources, and there is no second version of either, so an
+interface would add a class without making anything easier to change or
+test. The second place is the link between `order` and `discount`: an order
+keeps a `DiscountPolicy` and a policy reads the order. Both sides only use
+public, stable methods (`discountFor`, `getSubtotal`, `getLines`,
+`getOrderDate`), so the two packages can change on their own as long as
+these stay the same.
