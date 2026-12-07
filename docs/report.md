@@ -487,3 +487,96 @@ It is also what makes the Dependency Inversion principle work in practice
 - **Read-only views.** Methods that return lists (`getLines()`,
   `getItems()`, `findAll()`) return read-only lists, so callers cannot change
   an order or the menu without going through its methods and rules.
+
+## 3. Exceptions
+
+### 3.1 The hierarchy
+
+Every broken rule of the domain is reported with an exception of the
+project. `RestaurantException` is the base of all of them. The six ways a
+payment can fail have their own base, `PaymentException`, which extends
+`RestaurantException`. The other fourteen exceptions extend
+`RestaurantException` directly.
+
+![Figure 8. The exception hierarchy](images/exceptions.png)
+
+| Group | Exceptions |
+|---|---|
+| Menu | `MenuItemNotFoundException`, `DuplicateMenuItemException`, `InvalidMenuItemException`, `ItemUnavailableException` |
+| Customer | `InvalidCustomerException`, `AgeRestrictionException` |
+| Order | `InvalidOrderException`, `InvalidQuantityException`, `OrderNotFoundException`, `ItemNotInOrderException`, `InvalidOrderStateException`, `EmptyOrderException` |
+| Discount | `InvalidDiscountException` |
+| Report | `InvalidReportException` |
+| Payment (extend `PaymentException`) | `InvalidPaymentException`, `InsufficientPaymentException`, `CardExpiredException`, `CardLimitExceededException`, `VoucherExpiredException`, `PaymentNotAllowedException` |
+
+Both base classes are **abstract** and their constructors are `protected`.
+A caller can catch `RestaurantException` to handle every domain error at
+once, or `PaymentException` to handle every failed payment, but the code
+can never throw the vague base type: it always throws a specific exception,
+so the type alone already says which rule was broken. `ExceptionHierarchyTest`
+checks that the bases are abstract and unchecked and that every exception
+extends the right base.
+
+Only payments got a group of their own, because they are the one place
+where a caller treats many different failures the same way: whatever the
+reason, the order stays open and the customer can pay with another method.
+I thought about more groups (a `MenuException`, an `OrderException`), but no
+code handles those groups differently, so they would only add classes.
+
+### 3.2 Checked or unchecked
+
+All exceptions are **unchecked**: `RestaurantException` extends
+`RuntimeException`. The reasons:
+
+- **The caller can avoid them.** Each exception reports input that breaks a
+  rule (an unknown id, a quantity of zero, an expired card on the payment
+  date). The classes offer the checks a caller can make first, such as
+  `Menu.isAvailable`, `Order.isEmpty`, `CreditCard.hasAvailableLimitFor` and
+  `MealVoucher.hasBalanceFor`, so these are errors of the caller, which is
+  what unchecked exceptions are meant for, like Java's own
+  `IllegalArgumentException` and `IllegalStateException`.
+- **Checked exceptions would spread through every layer.** An exception from
+  a state class or a payment method passes through `Order` and
+  `OrderService`. If it were checked, every one of these methods and the
+  interfaces `OrderState`, `PaymentMethod` and `DiscountPolicy` would have
+  to declare it, and every new strategy would be tied to that list.
+- **They would not work with lambdas.** `DiscountPolicy` and
+  `OrderEventListener` have one method, and the tests use lambdas for them
+  (`events::add`). The standard functional style of Java does not allow
+  checked exceptions in lambdas without extra wrapping.
+- **Nothing is lost.** The exceptions are still documented with `@throws`
+  in the Javadoc of every public method, the tests check each one, and a
+  caller that wants to recover can still catch the specific type or a base
+  class.
+
+The strongest case for a checked exception was a failed payment, because a
+declined card is a normal event in a restaurant and the caller should react
+to it. I kept it unchecked for the reasons above, and made recovery easy
+instead: a failed payment changes nothing, so the order stays open and can
+simply be paid again with another method
+(`orderCanBePaidWithAnotherMethodAfterAFailedPayment`).
+
+### 3.3 Rules the exceptions follow
+
+- **A clear message that names the value.** For example
+  `Tendered cash 50.00 does not cover the total 64.00 of order O-1`, or
+  `Order O-7 was not found`. Tests check the important messages, so a
+  message cannot quietly become vague.
+- **No `null` and no printing.** A method that cannot do its job throws; it
+  never returns `null` or prints an error. When "nothing" is a normal
+  answer, the method returns an empty `Optional` (the receipt of an order
+  that is not paid yet) or an empty list (the orders of a new customer).
+- **Fail before changing anything.** Each method checks its rules before it
+  changes state, so a failed operation leaves the objects as they were. The
+  tests check this explicitly, for example
+  `cardOverLimitKeepsOrderOpenAndLimitUnchanged` and
+  `rejectedOperationDoesNotChangeOrderLines`.
+- **Programming errors use the standard exception.** A missing collaborator
+  when the service or the publisher is wired together (no repository, a
+  `null` listener or event), or a `null` amount given to the rounding
+  helper `Money.round`, is a mistake in the code, not a broken rule of the
+  restaurant. These cases throw `NullPointerException` through
+  `Objects.requireNonNull`, with a message that names what is missing, as
+  the Java library does. Every input that comes from the restaurant's
+  domain, including a `null` customer, item, date or payment method, is
+  reported with one of the project's exceptions.
