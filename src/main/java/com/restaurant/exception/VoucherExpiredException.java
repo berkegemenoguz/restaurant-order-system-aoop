@@ -5,6 +5,8 @@ package com.restaurant.exception;
  */
 public class VoucherExpiredException extends PaymentException {
 
+    private static final long serialVersionUID = 1L;
+
     public VoucherExpiredException(String message) {
         super(message);
     }

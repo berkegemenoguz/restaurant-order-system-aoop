@@ -8,6 +8,8 @@ package com.restaurant.exception;
  */
 public abstract class PaymentException extends RestaurantException {
 
+    private static final long serialVersionUID = 1L;
+
     protected PaymentException(String message) {
         super(message);
     }

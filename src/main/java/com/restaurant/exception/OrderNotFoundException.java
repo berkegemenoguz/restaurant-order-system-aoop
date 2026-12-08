@@ -5,6 +5,8 @@ package com.restaurant.exception;
  */
 public class OrderNotFoundException extends RestaurantException {
 
+    private static final long serialVersionUID = 1L;
+
     public OrderNotFoundException(String message) {
         super(message);
     }

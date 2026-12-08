@@ -5,6 +5,8 @@ package com.restaurant.exception;
  */
 public class ItemNotInOrderException extends RestaurantException {
 
+    private static final long serialVersionUID = 1L;
+
     public ItemNotInOrderException(String message) {
         super(message);
     }

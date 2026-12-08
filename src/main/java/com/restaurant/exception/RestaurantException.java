@@ -13,6 +13,8 @@ package com.restaurant.exception;
  */
 public abstract class RestaurantException extends RuntimeException {
 
+    private static final long serialVersionUID = 1L;
+
     protected RestaurantException(String message) {
         super(message);
     }

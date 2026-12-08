@@ -5,6 +5,8 @@ package com.restaurant.exception;
  */
 public class AgeRestrictionException extends RestaurantException {
 
+    private static final long serialVersionUID = 1L;
+
     public AgeRestrictionException(String message) {
         super(message);
     }

@@ -5,6 +5,8 @@ package com.restaurant.exception;
  */
 public class CardLimitExceededException extends PaymentException {
 
+    private static final long serialVersionUID = 1L;
+
     public CardLimitExceededException(String message) {
         super(message);
     }

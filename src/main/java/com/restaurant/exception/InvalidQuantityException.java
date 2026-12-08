@@ -5,6 +5,8 @@ package com.restaurant.exception;
  */
 public class InvalidQuantityException extends RestaurantException {
 
+    private static final long serialVersionUID = 1L;
+
     public InvalidQuantityException(String message) {
         super(message);
     }

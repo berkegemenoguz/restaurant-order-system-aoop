@@ -6,6 +6,8 @@ package com.restaurant.exception;
  */
 public class InvalidReportException extends RestaurantException {
 
+    private static final long serialVersionUID = 1L;
+
     public InvalidReportException(String message) {
         super(message);
     }

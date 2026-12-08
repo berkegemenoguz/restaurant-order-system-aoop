@@ -6,6 +6,8 @@ package com.restaurant.exception;
  */
 public class PaymentNotAllowedException extends PaymentException {
 
+    private static final long serialVersionUID = 1L;
+
     public PaymentNotAllowedException(String message) {
         super(message);
     }

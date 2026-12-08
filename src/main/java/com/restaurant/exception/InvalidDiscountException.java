@@ -6,6 +6,8 @@ package com.restaurant.exception;
  */
 public class InvalidDiscountException extends RestaurantException {
 
+    private static final long serialVersionUID = 1L;
+
     public InvalidDiscountException(String message) {
         super(message);
     }

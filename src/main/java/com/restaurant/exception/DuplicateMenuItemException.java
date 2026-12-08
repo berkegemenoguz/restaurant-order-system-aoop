@@ -5,6 +5,8 @@ package com.restaurant.exception;
  */
 public class DuplicateMenuItemException extends RestaurantException {
 
+    private static final long serialVersionUID = 1L;
+
     public DuplicateMenuItemException(String message) {
         super(message);
     }

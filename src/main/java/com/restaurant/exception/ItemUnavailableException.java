@@ -6,6 +6,8 @@ package com.restaurant.exception;
  */
 public class ItemUnavailableException extends RestaurantException {
 
+    private static final long serialVersionUID = 1L;
+
     public ItemUnavailableException(String message) {
         super(message);
     }
