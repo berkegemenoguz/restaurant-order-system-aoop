@@ -36,9 +36,9 @@ assignment is answered in the code.
 | Language and tools | Java 17, Maven, JUnit 5, JaCoCo, GitHub Actions |
 | Production code | 67 classes, interfaces and enums in 11 packages |
 | Exceptions | 2 abstract base exceptions and 20 concrete exceptions, all unchecked |
-| Tests | 606 tests in 40 test classes, all passing |
+| Tests | 608 tests in 40 test classes, all passing |
 | Coverage | 100% of lines and methods, 99.6% of branches (the one branch left cannot be reached, see section 5) |
-| History | 89 commits from 25 November to 7 December 2026 |
+| History | 101 commits from 25 November to 8 December 2026; the last one is tagged `v1.0.0` |
 
 ## Requirement mapping
 
@@ -599,7 +599,7 @@ exception (a parameterized test is counted once).
 | `ItemNotInOrderException` | removing an item that is not in the order | `Order.removeItem` | `OrderTest.removeItemNotInOrderThrowsItemNotInOrderException` | 4 |
 | `InvalidOrderStateException` | changing, paying or cancelling an order that is already paid or cancelled; asking for the receipt of an unpaid order | `ClosedOrderState`, `OrderService.payOrder`, `OrderService.getPaymentFor` | `OrderStateTest.cancellingPaidOrderThrowsInvalidOrderStateException` | 31 |
 | `EmptyOrderException` | paying an order without items | `OpenOrderState.markAsPaid`, `AbstractPaymentMethod.pay` | `OrderServicePaymentFailureTest.payingEmptyOrderThrowsEmptyOrderException` | 7 |
-| `InvalidDiscountException` | a missing policy; a percentage that is missing, not above 0 or above 100; a missing day or category; a best discount without policies; a policy that gives no value or a negative one | `Order`, `Percentages`, `WeekdayCategoryDiscount`, `BestDiscount` | `PercentageDiscountTest.percentageAboveHundredThrowsInvalidDiscountException` | 16 |
+| `InvalidDiscountException` | a missing policy; a percentage that is missing, not above 0 or above 100; a missing day or category; a best discount without policies; a policy that gives no value or a negative one | `Order`, `Percentages`, `WeekdayCategoryDiscount`, `BestDiscount` | `PercentageDiscountTest.percentageAboveHundredThrowsInvalidDiscountException` | 18 |
 | `InvalidReportException` | a missing date, or a period that starts after it ends | `SalesReport` | `SalesReportTest.revenueBetweenWithStartAfterEndThrowsInvalidReportException` | 4 |
 | `InvalidPaymentException` | a missing order, date or payment method; a total of zero; wrong card, voucher or receipt data (for example a card number without 16 digits); a tendered amount that is not positive; a second receipt for the same order | `AbstractPaymentMethod`, `CashPayment`, `CreditCard`, `CreditCardPayment`, `MealVoucher`, `MealVoucherPayment`, `Payment`, `InMemoryPaymentRepository`, `OrderService.payOrder` | `CreditCardTest.numberWithFifteenDigitsThrowsInvalidPaymentException` | 53 |
 | `InsufficientPaymentException` | the tendered cash or the voucher balance does not cover the total | `CashPayment`, `MealVoucher.redeem` | `CashPaymentTest.notEnoughCashThrowsInsufficientPaymentException` | 13 |
@@ -730,14 +730,14 @@ what is left after a failure says that instead, for example
 | `payment` | 6 | 142 |
 | `order` | 5 | 103 |
 | `menu` | 7 | 89 |
-| `discount` | 4 | 49 |
+| `discount` | 4 | 51 |
 | `repository` | 2 | 27 |
 | `exception` | 2 | 27 |
 | `event` | 2 | 22 |
 | `customer` | 1 | 18 |
 | `report` | 1 | 12 |
 | `common` | 1 | 9 |
-| **Total** | **40** | **606** |
+| **Total** | **40** | **608** |
 
 - **Every public method, when it works and when it fails.** The file
   `docs/test-matrix.md` lists the 90 public methods and constructors that
@@ -772,10 +772,10 @@ report as a download.
 
 | Counter | Covered |
 |----|----|
-| Lines | 100% (668 of 668) |
-| Methods | 100% (244 of 244) |
-| Instructions | 100% (2797 of 2797) |
-| Branches | 99.6% (279 of 280) |
+| Lines | 100% (673 of 673) |
+| Methods | 100% (245 of 245) |
+| Instructions | 100% (2814 of 2814) |
+| Branches | 99.6% (283 of 284) |
 
 Coverage was used to find code that no test reached, not as a goal on its
 own; a line counts as covered even when no assertion checks its result.
@@ -824,7 +824,7 @@ Javadoc found a fifth. Each was fixed in the same commit as its test:
   cannot happen, because `OrderEventType` has only these two values, so no
   test can reach it. I kept the explicit second check anyway: if a new event
   type is added later, it will be ignored instead of being counted as a
-  cancellation by mistake. This is the one branch of the 280 that is not
+  cancellation by mistake. This is the one branch of the 284 that is not
   covered.
 - **Real storage, the real clock and a user interface.** The assignment
   asks for no running program, so there is no database, no screen and no
@@ -885,7 +885,7 @@ The project needs Java 17 and Maven. From the project folder:
 mvn test
 ```
 
-runs all 606 tests. The coverage report is then in
+runs all 608 tests. The coverage report is then in
 `target/site/jacoco/index.html`, and the result of every test class is in
 `target/surefire-reports`. The diagrams are in `docs/class-diagram.md`
 (Mermaid) and `docs/images` (PNG), and the test matrix is in
