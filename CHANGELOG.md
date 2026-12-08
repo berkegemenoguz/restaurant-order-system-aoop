@@ -6,7 +6,9 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
-The first version of the project, built from 25 November to 7 December 2026.
+## [1.0.0] - 2026-12-08
+
+The first version of the project, built from 25 November to 8 December 2026.
 The git history shows each step on its own.
 
 ### Added
@@ -53,6 +55,9 @@ The git history shows each step on its own.
 - Failure tests are named after the exception they expect (6 December).
 - The tests build their objects from shared fixtures instead of repeating them
   in every class (6 December).
+- Every exception class declares a `serialVersionUID`, so the main and test
+  code compile without warnings under `javac -Xlint:all` (8 December).
+- The version in `pom.xml` is `1.0.0` instead of `1.0-SNAPSHOT` (8 December).
 
 ### Fixed
 
@@ -68,4 +73,5 @@ The git history shows each step on its own.
 - The test of `MenuItem.equals(null)` now really calls `equals` on the item; it
   used to compare `null` with the item and checked nothing (6 December).
 
-[Unreleased]: https://github.com/berkegemenoguz/restaurant-order-system-aoop/commits/main
+[Unreleased]: https://github.com/berkegemenoguz/restaurant-order-system-aoop/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/berkegemenoguz/restaurant-order-system-aoop/releases/tag/v1.0.0
